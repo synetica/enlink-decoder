@@ -11,6 +11,7 @@
 - 4 Nov. Decoders: a change-of-state value (`0x15`) cut short at the end of an uplink gives an `error` and keeps the values before it, where the decoder threw an exception or read the missing bytes as zero.
 - 4 Nov. Online decoder page: removed a stray `<footer>` and `</main>` tag that doubled the footer padding.
 - 4 Nov. README: the downlinks that from firmware v7.27 refuse an out-of-range value with a NACK and leave the setting unchanged; `0x3F` above 2 gets `A5 15 3F`, where it got `A5 15 00`.
+- 6 Nov. README: the gas downlinks `0x2F` and `0x30` take `1` to `10` from firmware v7.27 (they took `1` to `60`).
 
 ## 2026 October Updates
 
