@@ -1,8 +1,10 @@
 // Synetica enLink DP/AF Codec for Actility ThingPark
-// 29 May 2025 (FW Ver:7.14)
+// 13 Nov 2026 (FW Ver:7.14)
 // https://github.com/synetica/enlink-decoder
 
 // Uplink Data
+var ENLINK_SYS_INFO = 0x00;    // System Information. The next byte is its ID
+var SYSID_FW_VER = 0x00;       // ID of the firmware version
 var ENLINK_TEMP = 0x01;
 var ENLINK_RH = 0x02;
 
@@ -34,6 +36,7 @@ var ENLINK_ACK = 0x06;
 var ENLINK_NACK = 0x15;
 
 // Downlink reply message values
+var ENLINK_SEND_SYS_INFO = 0x00;   // Firmware version request, A5 01 00
 var ENLINK_SET_ANT_GAIN = 0x01;
 var ENLINK_SET_PUBLIC = 0x02;
 var ENLINK_SET_APPEUI = 0x05;   // 8 bytes
@@ -220,6 +223,16 @@ function decodeTelemetry(input) {
                 i += 4;
                 break;
 
+            // < -------------------------------------------------------------------------------->
+            case ENLINK_SYS_INFO:
+                // Firmware version, from v7.20: in the first uplink after power-up, and in the next data uplink after the downlink A5 01 00
+                if ((data[i + 1] === SYSID_FW_VER) && (i + 3 < data.length)) {
+                    obj.fw_version = data[i + 2] + "." + ('0' + data[i + 3]).slice(-2);
+                    i += 3;
+                    break;
+                }
+                // Any other System Information is not decoded: it falls through to the error below
+
             default: // something is wrong with data
                 result.errors.push("Error at index " + i + "  Byte value " + data[i]);
                 delete result.data;
@@ -252,7 +265,13 @@ function decodeStdResponse(input) {
                 obj.reply = "Reply parse failure";
             }
 
-            if (data[i + 2] == ENLINK_SET_ANT_GAIN) {
+            if (data[i + 2] == ENLINK_SEND_SYS_INFO && data[i + 1] == ENLINK_ACK && i + 4 < data.length) {
+                // The ACK to A5 01 00 carries the version: A5 06 00 <major> <minor>
+                obj.command = "Device Firmware Version: " + data[i + 3] + "." + (data[i + 4] < 10 ? "0" : "") + data[i + 4];
+            } else if (data[i + 2] == ENLINK_SEND_SYS_INFO && data[i + 1] == ENLINK_NACK) {
+                // A NACK with 0x00, A5 15 00, is the reply to an unknown command
+                obj.command = "Unknown command";
+            } else if (data[i + 2] == ENLINK_SET_ANT_GAIN) {
                 obj.command = "Set Antenna Gain";
             } else if (data[i + 2] == ENLINK_SET_PUBLIC) {
                 obj.command = "Set Public";
