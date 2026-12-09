@@ -15,6 +15,7 @@ Online decoder can be found here: [LoRaWAN Tools with downlink decoder](https://
   - [enLink Zone](#enlink-zone)
   - [enLink Zone V2](#enlink-zone-v2)
   - [enLink Zone View](#enlink-zone-view)
+  - [enLink RAQ - Rugged Air Quality](#enlink-raq---rugged-air-quality)
   - [enLink Modbus](#enlink-modbus)
   - [enLink Status - Pulse Counter](#enlink-status---pulse-counter)
   - [enLink Status - Leak Sensor](#enlink-status---leak-sensor)
@@ -209,6 +210,21 @@ Available from 2025
 | | (e-paper display) | `0x7D` | Zone View Alert Status (from v7.25). Sent in every uplink - [Zone View Alert Status](#zone-view-alert-status) |
 
 [Zone View e-paper Display Downlinks](#zone-view-e-paper-display-downlinks)
+
+## enLink RAQ - Rugged Air Quality
+
+Available from 2026. The unit is powered either externally or with a 3.6V D-Cell.
+
+| Firmware Code | Options | Data Type(s) | Description |
+| :------------ | :-------- | :-------- | :-------- |
+| FW-RAQ | (default) | `0x01`, `0x3B` | Temperature, Hi-Res Humidity |
+| | V | `0x04`, `0x05`, `0x12`, `0x3F` | Pressure, VOC IAQ, bVOC, CO<sub>2</sub>e - [VOC Sensor Downlinks](#voc-sensor-downlinks) |
+| | C | `0x08` | NDIR CO<sub>2</sub> ppm - [CO<sub>2</sub> Sensor Downlinks](#carbon-dioxide-sensor-downlinks) |
+| | I | `0x36`, `0x37`, `0x38`, `0x39`, `0x3A` | Indoor TVOC Sensor (ZMOD4410) - [TVOC Sensor Downlinks](#tvoc-sensor-downlinks) |
+| | D | `0x67`, `0x68` | Outdoor EPA Sensor (ZMOD4510) - [EPA/Ozone Sensor Downlinks](#epaozone-sensor-downlinks) |
+| | O3 | `0x61` | Ozone ppb (ZMOD4510) - [EPA/Ozone Sensor Downlinks](#epaozone-sensor-downlinks) |
+| | G | `0x61`, `0x66` | Up to two Gas Sensors - [Gas Sensor Downlinks](#gas-sensor-downlinks) |
+| | P+ | `0x57`, `0x58`, `0x59`, `0x5A`,<br/>`0x5B`, `0x5C`, `0x5D`, `0x5E`, `0x5F`, `0x60` | Particles - [Particulate Sensor Downlinks](#airair-x-and-iaqoaq-particulate-sensor-downlinks) |
 
 ## enLink Modbus
 

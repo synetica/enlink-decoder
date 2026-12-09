@@ -63,7 +63,7 @@ function decode_hex_string(hex_string) {
 function js_decoder(msg) {
     // Used for decoding enLink Uplink LoRa Messages
     // --------------------------------------------------------------------------------------
-    // 05 Oct 2026 (FW Ver:7.25)
+    // 04 Nov 2026 (FW Ver:7.25)
     //
     // --------------------------------------------------------------------------------------
     // https://github.com/synetica/enlink-decoder
@@ -363,6 +363,7 @@ function js_decoder(msg) {
     const ENLINK_RADON_RESET = 0x5A;
     const ENLINK_RADON_READ_INTERVAL = 0x5B;
     const ENLINK_SR_CO2_SEND_UNFILTERED = 0x5C;
+    const ENLINK_SR_CO2_READ_MODE = 0x5D;
 
     const ENLINK_REBOOT = 0xff;
 
@@ -1721,9 +1722,9 @@ function js_decoder(msg) {
         } else if (data[2] == ENLINK_HUMIDITY_TX_RES) {
             obj.command = "Humidity data resolution changed";
         } else if (data[2] == ENLINK_Z45_TRIG_CLEAN) {
-            obj.command = "EPA/Ozone Sensor Cleaning Triggered";
+            obj.command = "Trigger EPA/Ozone sensor cleaning";
         } else if (data[2] == ENLINK_Z44_TRIG_CLEAN) {
-            obj.command = "Cleaning triggered on TVOC Sensor";
+            obj.command = "Trigger TVOC sensor cleaning";
         } else if (data[2] == ENLINK_HS_SET_THRESH_P) {
             obj.command = "Set threshold on human presence sensor";
         } else if (data[2] == ENLINK_HS_SET_HYST_P) {
@@ -1742,11 +1743,16 @@ function js_decoder(msg) {
             obj.command = "Set Radon sensor read interval";
         } else if (data[2] == ENLINK_SR_CO2_SEND_UNFILTERED) {
             obj.command = "Set CO2 radio packet";
+        } else if (data[2] == ENLINK_SR_CO2_READ_MODE) {
+            obj.command = "Set CO2 read mode";
 
         } else if (data[2] == ENLINK_REBOOT) {
             obj.command = "Reboot";
+        } else if (data.length > 2) {
+            // A command this decoder does not know: keep the ACK/NACK and show the code
+            obj.command = "Unknown command 0x" + hex(data[2]);
         } else {
-            obj.reply = "Unexpected Command byte. Data: " + bytesToHex(data);
+            obj.reply = "Error: Reply has no command byte. Data: " + bytesToHex(data);
         }
         return obj;
     }

@@ -1,11 +1,19 @@
 # Change Log
 
+## 2026 November Updates
+
+- 3 Nov. Decoders: the cleaning replies `0x52` and `0x53` are renamed `Trigger EPA/Ozone sensor cleaning` and `Trigger TVOC sensor cleaning`, so a NACK no longer reads as a clean; integrations matching the old names need the new ones.
+- 3 Nov. Decoders: a reply to a command the decoder does not know keeps its `ACK` or `NACK`, e.g. `Unknown command 0x5E`, where it read `Unexpected Command byte. Data: ...`.
+- 3 Nov. TTN v3 decoder: decodes the replies to downlink commands, as the other decoders do.
+- 4 Nov. Modbus decoding: the delete NACK names its item (not `Item:127`), an exception reply reads `Item:3 Exception:2` and the set-config NACK gives the failing field's error number; also in the archived ChirpStack Modbus codec.
+
 ## 2026 October Updates
 
 - 2 Oct. Updated firmware up to 7.25 - ZoneView: new Alert Status uplink (0x7D), sent in every uplink, giving the alert mode (None/Quiet/Warning/Locked) and the number of times it has been read. New e-paper display downlinks 0x4D Enable Alert Screen, 0x4E Show Alert Screen (Clear/Quiet/Warning/Locked) and 0x4F Enable/Disable User Buttons. Text index 0x05 is the Alert text.
 - 2 Oct. Decoders updated to decode the Alert Status uplink (0x7D) and to name the new alert/button ACK commands (0x4D, 0x4E, 0x4F).
 - 2 Oct. README: fixed the ZoneView 'Set text to default' (0xD1) examples. They showed `A5 04 D1 ..`, the message is `A5 02 D1 <index>`.
 - 5 Oct. Decoders: fixed the reply to an unknown downlink command, NACK `A5 15 00`, being decoded as `Device Firmware Version: undefined.undefined`. It is now shown as `Unknown command`. The firmware version is only read from the 5 byte ACK reply, e.g. `A5 06 00 07 19` is v7.25.
+- 14 Oct. README: added the enLink RAQ (Rugged Air Quality) product section. No decoder change.
 
 ## 2026 September Updates
 

@@ -1,5 +1,5 @@
 // Synetica enLink Modbus Codec for Chirpstack v3 and v4
-// 29 May 2025 (FW Ver:7.14)
+// 04 Nov 2026 (FW Ver:7.14)
 // https://github.com/synetica/enlink-decoder
 
 // Uplink Data
@@ -490,7 +490,7 @@ function DecodeMBValue(data) {
         ret = "Item:" + data[4] +
             " Value:" + fromF32(data[6], data[7], data[8], data[9]);
     } else {
-        ret = "Item:" + data[4] + "Exception:" + data[5];
+        ret = "Item:" + data[4] + " Exception:" + data[5];
         // Ignore last four chars, all zeros
     }
     return ret;
@@ -536,7 +536,8 @@ function decodeModbusResponse(data) {
                     if (msg_ack) {
                         obj.set = "MB SET Config Reply: " + DecodeMBConfig(data);
                     } else {
-                        obj.set = "MB SET Config Error for Item:" + data[4];
+                        obj.set = "MB SET Config Error for Item:" + data[4] +
+                            (data.length > 5 ? " Error:" + data[data.length - 1] : "");	// the field that failed: the last byte, as units before 7.26 put a stray byte before it
                     }
                 }
                 break;
@@ -549,7 +550,7 @@ function decodeModbusResponse(data) {
                             // R: = Return Val. 0=Already free else previous slave id
                             obj.command = "MB SubCmd Delete Item: " + data[5] + " R: " + data[6];
                         } else {
-                            obj.command = "MB SubCmd Delete Error for Item:" + data[4];
+                            obj.command = "MB SubCmd Delete Error for Item:" + data[5];
                         }
                     }
                 }

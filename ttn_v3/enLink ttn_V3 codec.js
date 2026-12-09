@@ -1,5 +1,8 @@
 // Synetica Payload Decoder for The Things Stack V3
-// 05 Oct 2026 (FW Ver:7.25)
+// 04 Nov 2026 (FW Ver:7.25)
+// Decodes the telemetry and the replies to V1 downlinks (A5 06/15 <cmd>)
+// The Things Stack accepts a payload formatter of up to 40960 bytes (40 KB).
+// Keep this file under that size with Windows CR LF line ends, the larger of the two.
 //
 // https://github.com/synetica/enlink-decoder
 
@@ -159,6 +162,23 @@ function decodeUplink(input) {
  const ENL_CPU_TEMP=0x4E;
 
  const ENL_FAULT=0xFE;
+
+ // Gas types 0x17 to 0x54, in order, of the ENL_GAS_PPB and ENL_GAS_UGM3 values
+ const GAS_NAMES=[
+  "HCHO","TVOC","CO","Cl2","H2","H2S","HCl","HCN", // 0x17
+  "HF","NH3","NO2","O2","O3","SO2","HBr","Br2", // 0x1F
+  "F2","PH3","AsH3","SiH4","GeH4","B2H6","BF3","WF6", // 0x27
+  "SiF4","XeF2","TiF4","Odour","IAQ","AQI","NMHC","SOx", // 0x2F
+  "NOx","NO","C4H8","C3H8O2","CH4S","C8H8","C4H10","C4H6", // 0x37
+  "C6H14","C2H4O","C3H9N","C3H7N","C2H6O","CS2","C2H6S","C2H6S2", // 0x3F
+  "C2H4","CH3OH","C6H6","C8H10","C7H8","CH3COOH","ClO2","H2O2", // 0x47
+  "N2H4","C2H8N2","C2HCl3","CHCl3","C2H3Cl3","H2Se" // 0x4F
+ ];
+
+ // Downlink reply header and ACK/NACK
+ const ENL_HEADER=0xA5;
+ const ENL_ACK=0x06;
+ const ENL_NACK=0x15;
 
  function S8(bin) {
   let num=bin & 0xFF;
@@ -857,386 +877,11 @@ function decodeUplink(input) {
      i += 2;
      break;
     case ENL_GAS_PPB:
-     switch (d[i + 1]) {
-      case 0x17:
-       o.HCHO_pbb=f32_2(d, i);
-       break;
-      case 0x18:
-       o.TVOC_pbb=f32_2(d, i);
-       break;
-      case 0x19:
-       o.CO_pbb=f32_2(d, i);
-       break;
-      case 0x1A:
-       o.Cl2_pbb=f32_2(d, i);
-       break;
-      case 0x1B:
-       o.H2_pbb=f32_2(d, i);
-       break;
-      case 0x1C:
-       o.H2S_pbb=f32_2(d, i);
-       break;
-      case 0x1D:
-       o.HCl_pbb=f32_2(d, i);
-       break;
-      case 0x1E:
-       o.HCN_pbb=f32_2(d, i);
-       break;
-      case 0x1F:
-       o.HF_pbb=f32_2(d, i);
-       break;
-      case 0x20:
-       o.NH3_pbb=f32_2(d, i);
-       break;
-      case 0x21:
-       o.NO2_pbb=f32_2(d, i);
-       break;
-      case 0x22:
-       o.O2_pbb=f32_2(d, i);
-       break;
-      case 0x23:
-       o.O3_pbb=f32_2(d, i);
-       break;
-      case 0x24:
-       o.SO2_pbb=f32_2(d, i);
-       break;
-      case 0x25:
-       o.HBr_pbb=f32_2(d, i);
-       break;
-      case 0x26:
-       o.Br2_pbb=f32_2(d, i);
-       break;
-      case 0x27:
-       o.F2_pbb=f32_2(d, i);
-       break;
-      case 0x28:
-       o.PH3_pbb=f32_2(d, i);
-       break;
-      case 0x29:
-       o.AsH3_pbb=f32_2(d, i);
-       break;
-      case 0x2A:
-       o.SiH4_pbb=f32_2(d, i);
-       break;
-      case 0x2B:
-       o.GeH4_pbb=f32_2(d, i);
-       break;
-      case 0x2C:
-       o.B2H6_pbb=f32_2(d, i);
-       break;
-      case 0x2D:
-       o.BF3_pbb=f32_2(d, i);
-       break;
-      case 0x2E:
-       o.WF6_pbb=f32_2(d, i);
-       break;
-      case 0x2F:
-       o.SiF4_pbb=f32_2(d, i);
-       break;
-      case 0x30:
-       o.XeF2_pbb=f32_2(d, i);
-       break;
-      case 0x31:
-       o.TiF4_pbb=f32_2(d, i);
-       break;
-      case 0x32:
-       o.Odour_pbb=f32_2(d, i);
-       break;
-      case 0x33:
-       o.IAQ_pbb=f32_2(d, i);
-       break;
-      case 0x34:
-       o.AQI_pbb=f32_2(d, i);
-       break;
-      case 0x35:
-       o.NMHC_pbb=f32_2(d, i);
-       break;
-      case 0x36:
-       o.SOx_pbb=f32_2(d, i);
-       break;
-      case 0x37:
-       o.NOx_pbb=f32_2(d, i);
-       break;
-      case 0x38:
-       o.NO_pbb=f32_2(d, i);
-       break;
-      case 0x39:
-       o.C4H8_pbb=f32_2(d, i);
-       break;
-      case 0x3A:
-       o.C3H8O2_pbb=f32_2(d, i);
-       break;
-      case 0x3B:
-       o.CH4S_pbb=f32_2(d, i);
-       break;
-      case 0x3C:
-       o.C8H8_pbb=f32_2(d, i);
-       break;
-      case 0x3D:
-       o.C4H10_pbb=f32_2(d, i);
-       break;
-      case 0x3E:
-       o.C4H6_pbb=f32_2(d, i);
-       break;
-      case 0x3F:
-       o.C6H14_pbb=f32_2(d, i);
-       break;
-      case 0x40:
-       o.C2H4O_pbb=f32_2(d, i);
-       break;
-      case 0x41:
-       o.C3H9N_pbb=f32_2(d, i);
-       break;
-      case 0x42:
-       o.C3H7N_pbb=f32_2(d, i);
-       break;
-      case 0x43:
-       o.C2H6O_pbb=f32_2(d, i);
-       break;
-      case 0x44:
-       o.CS2_pbb=f32_2(d, i);
-       break;
-      case 0x45:
-       o.C2H6S_pbb=f32_2(d, i);
-       break;
-      case 0x46:
-       o.C2H6S2_pbb=f32_2(d, i);
-       break;
-      case 0x47:
-       o.C2H4_pbb=f32_2(d, i);
-       break;
-      case 0x48:
-       o.CH3OH_pbb=f32_2(d, i);
-       break;
-      case 0x49:
-       o.C6H6_pbb=f32_2(d, i);
-       break;
-      case 0x4A:
-       o.C8H10_pbb=f32_2(d, i);
-       break;
-      case 0x4B:
-       o.C7H8_pbb=f32_2(d, i);
-       break;
-      case 0x4C:
-       o.CH3COOH_pbb=f32_2(d, i);
-       break;
-      case 0x4D:
-       o.ClO2_pbb=f32_2(d, i);
-       break;
-      case 0x4E:
-       o.H2O2_pbb=f32_2(d, i);
-       break;
-      case 0x4F:
-       o.N2H4_pbb=f32_2(d, i);
-       break;
-      case 0x50:
-       o.C2H8N2_pbb=f32_2(d, i);
-       break;
-      case 0x51:
-       o.C2HCl3_pbb=f32_2(d, i);
-       break;
-      case 0x52:
-       o.CHCl3_pbb=f32_2(d, i);
-       break;
-      case 0x53:
-       o.C2H3Cl3_pbb=f32_2(d, i);
-       break;
-      case 0x54:
-       o.H2Se_pbb=f32_2(d, i);
-       break;
-     }
-     i += 5;
-     break;
-
     case ENL_GAS_UGM3:
-     switch (d[i + 1]) {
-      case 0x17:
-       o.HCHO_ugm3=f32_2(d, i);
-       break;
-      case 0x18:
-       o.TVOC_ugm3=f32_2(d, i);
-       break;
-      case 0x19:
-       o.CO_ugm3=f32_2(d, i);
-       break;
-      case 0x1A:
-       o.Cl2_ugm3=f32_2(d, i);
-       break;
-      case 0x1B:
-       o.H2_ugm3=f32_2(d, i);
-       break;
-      case 0x1C:
-       o.H2S_ugm3=f32_2(d, i);
-       break;
-      case 0x1D:
-       o.HCl_ugm3=f32_2(d, i);
-       break;
-      case 0x1E:
-       o.HCN_ugm3=f32_2(d, i);
-       break;
-      case 0x1F:
-       o.HF_ugm3=f32_2(d, i);
-       break;
-      case 0x20:
-       o.NH3_ugm3=f32_2(d, i);
-       break;
-      case 0x21:
-       o.NO2_ugm3=f32_2(d, i);
-       break;
-      case 0x22:
-       o.O2_ugm3=f32_2(d, i);
-       break;
-      case 0x23:
-       o.O3_ugm3=f32_2(d, i);
-       break;
-      case 0x24:
-       o.SO2_ugm3=f32_2(d, i);
-       break;
-      case 0x25:
-       o.HBr_ugm3=f32_2(d, i);
-       break;
-      case 0x26:
-       o.Br2_ugm3=f32_2(d, i);
-       break;
-      case 0x27:
-       o.F2_ugm3=f32_2(d, i);
-       break;
-      case 0x28:
-       o.PH3_ugm3=f32_2(d, i);
-       break;
-      case 0x29:
-       o.AsH3_ugm3=f32_2(d, i);
-       break;
-      case 0x2A:
-       o.SiH4_ugm3=f32_2(d, i);
-       break;
-      case 0x2B:
-       o.GeH4_ugm3=f32_2(d, i);
-       break;
-      case 0x2C:
-       o.B2H6_ugm3=f32_2(d, i);
-       break;
-      case 0x2D:
-       o.BF3_ugm3=f32_2(d, i);
-       break;
-      case 0x2E:
-       o.WF6_ugm3=f32_2(d, i);
-       break;
-      case 0x2F:
-       o.SiF4_ugm3=f32_2(d, i);
-       break;
-      case 0x30:
-       o.XeF2_ugm3=f32_2(d, i);
-       break;
-      case 0x31:
-       o.TiF4_ugm3=f32_2(d, i);
-       break;
-      case 0x32:
-       o.Odour_ugm3=f32_2(d, i);
-       break;
-      case 0x33:
-       o.IAQ_ugm3=f32_2(d, i);
-       break;
-      case 0x34:
-       o.AQI_ugm3=f32_2(d, i);
-       break;
-      case 0x35:
-       o.NMHC_ugm3=f32_2(d, i);
-       break;
-      case 0x36:
-       o.SOx_ugm3=f32_2(d, i);
-       break;
-      case 0x37:
-       o.NOx_ugm3=f32_2(d, i);
-       break;
-      case 0x38:
-       o.NO_ugm3=f32_2(d, i);
-       break;
-      case 0x39:
-       o.C4H8_ugm3=f32_2(d, i);
-       break;
-      case 0x3A:
-       o.C3H8O2_ugm3=f32_2(d, i);
-       break;
-      case 0x3B:
-       o.CH4S_ugm3=f32_2(d, i);
-       break;
-      case 0x3C:
-       o.C8H8_ugm3=f32_2(d, i);
-       break;
-      case 0x3D:
-       o.C4H10_ugm3=f32_2(d, i);
-       break;
-      case 0x3E:
-       o.C4H6_ugm3=f32_2(d, i);
-       break;
-      case 0x3F:
-       o.C6H14_ugm3=f32_2(d, i);
-       break;
-      case 0x40:
-       o.C2H4O_ugm3=f32_2(d, i);
-       break;
-      case 0x41:
-       o.C3H9N_ugm3=f32_2(d, i);
-       break;
-      case 0x42:
-       o.C3H7N_ugm3=f32_2(d, i);
-       break;
-      case 0x43:
-       o.C2H6O_ugm3=f32_2(d, i);
-       break;
-      case 0x44:
-       o.CS2_ugm3=f32_2(d, i);
-       break;
-      case 0x45:
-       o.C2H6S_ugm3=f32_2(d, i);
-       break;
-      case 0x46:
-       o.C2H6S2_ugm3=f32_2(d, i);
-       break;
-      case 0x47:
-       o.C2H4_ugm3=f32_2(d, i);
-       break;
-      case 0x48:
-       o.CH3OH_ugm3=f32_2(d, i);
-       break;
-      case 0x49:
-       o.C6H6_ugm3=f32_2(d, i);
-       break;
-      case 0x4A:
-       o.C8H10_ugm3=f32_2(d, i);
-       break;
-      case 0x4B:
-       o.C7H8_ugm3=f32_2(d, i);
-       break;
-      case 0x4C:
-       o.CH3COOH_ugm3=f32_2(d, i);
-       break;
-      case 0x4D:
-       o.ClO2_ugm3=f32_2(d, i);
-       break;
-      case 0x4E:
-       o.H2O2_ugm3=f32_2(d, i);
-       break;
-      case 0x4F:
-       o.N2H4_ugm3=f32_2(d, i);
-       break;
-      case 0x50:
-       o.C2H8N2_ugm3=f32_2(d, i);
-       break;
-      case 0x51:
-       o.C2HCl3_ugm3=f32_2(d, i);
-       break;
-      case 0x52:
-       o.CHCl3_ugm3=f32_2(d, i);
-       break;
-      case 0x53:
-       o.C2H3Cl3_ugm3=f32_2(d, i);
-       break;
-      case 0x54:
-       o.H2Se_ugm3=f32_2(d, i);
-       break;
-
+     // Gas type byte, then the F32 value. The keys end _pbb, as this codec has always named them, or _ugm3
+     let gas_name=GAS_NAMES[d[i + 1] - 0x17];
+     if (gas_name) {
+      o[gas_name + (d[i] === ENL_GAS_PPB ? "_pbb" : "_ugm3")]=f32_2(d, i);
      }
      i += 5;
      break;
@@ -1566,8 +1211,115 @@ function decodeUplink(input) {
   return o;
  }
 
+ // Replies to V1 downlinks: A5 06 <cmd> is an ACK, A5 15 <cmd> a NACK
+ const DL_CMDS={
+  0x01:"Set Antenna Gain",
+  0x02:"Set Public",
+  0x05:"Set AppEUI",
+  0x06:"Set AppKEY",
+  0x07:"Set ADR",
+  0x08:"Set Duty Cycle",
+  0x09:"Set Message Confirmation",
+  0x0A:"Set TX Port",
+  0x0B:"Set Data Rate",
+  0x0C:"Set TX Interval",
+  0x0D:"Set TX Power",
+  0x0E:"Set RX Port",
+  0x0F:"Set Join Check Interval",
+  0x10:"Set Join Check Packet Type",
+  0x11:"Set ATI Min",
+  0x12:"Set ATI Max",
+  0x13:"Set Full Packet Multiplier",
+  0x14:"Set WELL defaults",
+  0x15:"Set KPI Includes",
+  0x16:"Set KPI Includes",
+  0x20:"Set LUX Scale",
+  0x21:"Set LUX Offset",
+  0x22:"Set Case Fan Run Time",
+  0x23:"Set Particle Sensor Fan Run Time",
+  0x24:"Set CO2 Sensor Auto-Calib Enable/Disable Flag",
+  0x25:"Set CO2 Sensor Auto-Calib Target",
+  0x26:"Set CO2 Sensor to Known ppm",
+  0x27:"Set SR CO2 Sensor to Factory Calib",
+  0x28:"Set CO2 Sensor Regular Auto-Calib Interval",
+  0x29:"Set GSS CO2 Sensor OOB Limits",
+  0x2A:"Set GSS CO2 Sensor Initial Auto-Calib Interval",
+  0x2B:"Set PM Sensor Run Period",
+  0x2C:"Set PM Sensor Cleaning Interval",
+  0x2D:"Set Gas Idle State",
+  0x2E:"Set Gas Preamble Delay",
+  0x2F:"Set Gas Number of Reads",
+  0x30:"Set Gas Read Interval",
+  0x31:"Set Gas Aggregation Method",
+  0x32:"Set Gas EMA Factor",
+  0x33:"Set Gas PPB trim value",
+  0x34:"Set Gas UGM3 trim value",
+  0x35:"Set Leak Sensor Alarm Mode",
+  0x36:"Set Leak Sensor High Alarm Level",
+  0x37:"Set Leak Sensor High Hysteresis",
+  0x38:"Set Leak Sensor Low Alarm Level",
+  0x39:"Set Leak Sensor Low Hysteresis",
+  0x3A:"Set Leak Sensor Sample Time",
+  0x3B:"Set Leak Sensor Test Time",
+  0x3C:"Set VOC Sensor packet includes",
+  0x3D:"Set SPS30 packet includes",
+  0x3E:"Set PIERA/IPS7100 packet includes",
+  0x3F:"Set DP/AF packet includes",
+  0x40:"DP/AF trigger Auto-Zero process",
+  0x41:"Set DP/AF delta offset",
+  0x42:"Set TVOC Sensor packet includes",
+  0x43:"Set Zone View Screen Refresh rate",
+  0x44:"Set Zone View display top line option",
+  0x45:"Set Zone View display temperature unit",
+  0x46:"Set Zone View display comfort icon type",
+  0x47:"Set Zone View display comfort icon location",
+  0x48:"Set Zone View comfort logic",
+  0x49:"Set Zone View display comfort icon status",
+  0x4A:"Set Zone View internal logic low threshold",
+  0x4B:"Set Zone View internal logic high threshold",
+  0x4C:"Enable/Disable Zone View Help Screen",
+  0x4D:"Enable/Disable Zone View Alert Screen",
+  0x4E:"Show Zone View Alert Screen",
+  0x4F:"Enable/Disable Zone View Buttons",
+  0xD0:"Set Zone View text string",
+  0xD1:"Set Zone View text string to factory default",
+  0x50:"Enable/Disable EPA/Ozone Sensor",
+  0x51:"Humidity data resolution changed",
+  0x52:"Trigger EPA/Ozone sensor cleaning",
+  0x53:"Trigger TVOC sensor cleaning",
+  0x54:"Set threshold on human presence sensor",
+  0x55:"Set hysteresis on human presence sensor",
+  0x56:"Set inactivity on human presence sensor",
+  0x57:"Counters and detection time set to zero on human presence sensor",
+  0x58:"Human presence sensor reset",
+  0x59:"FGS fault counters reset to zero",
+  0x5A:"Radon sensor reset",
+  0x5B:"Set Radon sensor read interval",
+  0x5C:"Set CO2 radio packet",
+  0x5D:"Set CO2 read mode",
+  0xFF:"Reboot"
+ };
+ function DecodeReply(d) {
+  let o={};
+  let ack=d[1] === ENL_ACK;
+  if (!ack && d[1] !== ENL_NACK) {
+   o.reply="Error: Reply ACK/NACK failure. Data: " + bytesToHexError(d, -1);
+   return o;
+  }
+  o.reply=ack ? "ACK" : "NACK";
+  if (d.length < 3) {
+   o.reply="Error: Reply has no command byte. Data: " + bytesToHexError(d, -1);
+  } else if (d[2] === ENL_SYS_INFO) {
+   // Only the ACK carries the version (A5 06 00 <major> <minor>). A NACK with 0x00 is the reply to an unknown command
+   o.command=(ack && d.length >= 5) ? "Device Firmware Version: " + d[3] + "." + d[4] : "Unknown command";
+  } else {
+   o.command=DL_CMDS[d[2]] || "Unknown command 0x" + hex(d[2]);
+  }
+  return o;
+ }
+
  return {
-  data: DecodePayload(bytes),
+  data: (bytes[0] === ENL_HEADER) ? DecodeReply(bytes) : DecodePayload(bytes),
   warnings: warnings,
   errors: errors
  };

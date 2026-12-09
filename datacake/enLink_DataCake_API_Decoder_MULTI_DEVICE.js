@@ -1,6 +1,6 @@
 // Used for decoding enLink Uplink LoRa Messages
 // Created 11 Aug 2026 (FW Ver:7.23)
-// Updated 05 Oct 2026 (FW Ver:7.25)
+// Updated 04 Nov 2026 (FW Ver:7.25)
 //
 // Written using more compact lookup tables and functions to reduce code size for DataCake table decoder
 // --------------------------------------------------------------------------------------
@@ -435,8 +435,8 @@ var stdResponseCommands = [
     [0xD1, "Set Zone View text string to factory default"],
     [0x50, "Enable/Disable EPA/Ozone Sensor"],
     [0x51, "Humidity data resolution changed"],
-    [0x52, "EPA/Ozone Sensor Cleaning Triggered"],
-    [0x53, "Cleaning triggered on TVOC Sensor"],
+    [0x52, "Trigger EPA/Ozone sensor cleaning"],
+    [0x53, "Trigger TVOC sensor cleaning"],
     [0x54, "Set threshold on human presence sensor"],
     [0x55, "Set hysteresis on human presence sensor"],
     [0x56, "Set inactivity on human presence sensor"],
@@ -444,6 +444,9 @@ var stdResponseCommands = [
     [0x58, "Human presence sensor reset"],
     [0x59, "FGS fault counters reset to zero"],
     [0x5A, "Radon sensor reset"],
+    [0x5B, "Set Radon sensor read interval"],
+    [0x5C, "Set CO2 radio packet"],
+    [0x5D, "Set CO2 read mode"],
     [0xFF, "Reboot"]
 ];
 var stdResponseCommandByType = {};
@@ -580,7 +583,7 @@ function decodeMBValue(data) {
         ret = "Item:" + data[4] +
             " Value:" + fromF32(data[6], data[7], data[8], data[9]);
     } else {
-        ret = "Item:" + data[4] + "Exception:" + data[5];
+        ret = "Item:" + data[4] + " Exception:" + data[5];
         // Ignore last four chars, all zeros
     }
     return ret;
@@ -797,8 +800,11 @@ function decodeStdResponse(data) {
         var commandDescription = stdResponseCommandByType[data[2]];
         if (commandDescription) {
             obj.command = commandDescription;
+        } else if (data.length > 2) {
+            // A command this decoder does not know: keep the ACK/NACK and show the code
+            obj.command = "Unknown command 0x" + hex(data[2]);
         } else {
-            obj.reply = "Unexpected Command byte. Data: " + bytesToHex(data);
+            obj.reply = "Error: Reply has no command byte. Data: " + bytesToHex(data);
         }
     }
     return obj;
@@ -843,7 +849,8 @@ function decodeModbusResponse(data) {
                     if (msg_ack) {
                         obj.set = "MB SET Config Reply: " + decodeMBConfig(data);
                     } else {
-                        obj.set = "MB SET Config Error for Item:" + data[4];
+                        obj.set = "MB SET Config Error for Item:" + data[4] +
+                            (data.length > 5 ? " Error:" + data[data.length - 1] : "");	// the field that failed: the last byte, as units before 7.26 put a stray byte before it
                     }
                 }
                 break;
@@ -856,7 +863,7 @@ function decodeModbusResponse(data) {
                             // R: = Return Val. 0=Already free else previous slave id
                             obj.command = "MB SubCmd Delete Item: " + data[5] + " R: " + data[6];
                         } else {
-                            obj.command = "MB SubCmd Delete Error for Item:" + data[4];
+                            obj.command = "MB SubCmd Delete Error for Item:" + data[5];
                         }
                     }
                 }
