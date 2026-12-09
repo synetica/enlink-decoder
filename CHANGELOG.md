@@ -1,10 +1,15 @@
 # Change Log
 
+## 2026 December Updates
+
+- 9 Dec. Updated firmware up to 7.29. Decoders: the Piera fault codes `FE 22 01` to `05` (IAQ Plus, IAQ Plus ISO, IAQ Vape) are `fault_0x22_01` to `fault_0x22_05`, where they were `fault_x`. README: the IAQ Plus ISO, the RAQ options and the v7.27 and v7.29 changes.
+
 ## 2026 November Updates
 
 - 3 Nov. Decoders: the cleaning replies `0x52` and `0x53` are renamed `Trigger EPA/Ozone sensor cleaning` and `Trigger TVOC sensor cleaning`, so a NACK no longer reads as a clean; integrations matching the old names need the new ones.
 - 3 Nov. Decoders: a reply to a command the decoder does not know keeps its `ACK` or `NACK`, e.g. `Unknown command 0x5E`, where it read `Unexpected Command byte. Data: ...`.
 - 3 Nov. TTN v3 decoder: decodes the replies to downlink commands, as the other decoders do.
+- 3 Nov. Decoders: the reply to `0x5D` is named `Set CO2 read mode`; the Datacake compact and multi-device decoders also name `0x5B` and `0x5C`.
 - 4 Nov. Modbus decoding: the delete NACK names its item (not `Item:127`), an exception reply reads `Item:3 Exception:2` and the set-config NACK gives the failing field's error number; also in the archived ChirpStack Modbus codec.
 - 4 Nov. README: corrected downlink examples and values: leak hysteresis, IAQ Plus/Vape message include, KPI `0x15`/`0x16`, and ZoneView `0x44`/`0x45` (the wrong way round).
 - 4 Nov. Decoders: the firmware version reply shows its minor number in two digits, `7.05`, where it showed `7.5`.

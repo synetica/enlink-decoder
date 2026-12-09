@@ -1,6 +1,6 @@
 // Used for decoding enLink Uplink LoRa Messages
 // Created 11 Aug 2026 (FW Ver:7.23)
-// Updated 04 Nov 2026 (FW Ver:7.25)
+// Updated 09 Dec 2026 (FW Ver:7.29)
 //
 // Written using more compact lookup tables and functions to reduce code size for DataCake table decoder
 // --------------------------------------------------------------------------------------
@@ -353,6 +353,11 @@ var faultFields = [
     [0x24, 0xFB, "fault_0x24_FB", "FGS CRC Error on reply"],
     [0x24, 0xFC, "fault_0x24_FC", "FGS Sensor restart"],
     [0x24, 0xFF, "fault_0x24_FF", "FGS Unknown Status"],
+    [0x22, 0x01, "fault_0x22_01", "Piera Particle Count Read Fail"],
+    [0x22, 0x02, "fault_0x22_02", "Piera Particle Mass Read Fail"],
+    [0x22, 0x03, "fault_0x22_03", "Piera Setup Fail"],
+    [0x22, 0x04, "fault_0x22_04", "Piera Command Fail"],
+    [0x22, 0x05, "fault_0x22_05", "Piera Power Cycles"],
     [0x2D, 0x01, "fault_0x2D_01", "Radon Restarts"]
 ];
 var faultFieldByType = {};
@@ -526,6 +531,8 @@ function decodeFault(bytes, index, output) {
         output.fault_0x24_x = "FGS General Error. Fault Code: " + faultCode + " Count: " + count;
     } else if (sensorId == 0x2D) {
         output.fault_0x2D_x = "Radon General Error. Fault Code: " + faultCode + " Count: " + count;
+    } else if (sensorId == 0x22) {
+        output.fault_0x22_x = "Piera General Error. Fault Code: " + faultCode + " Count: " + count;
     } else {
         output.fault_x = "Unknown Sensor ID: " + sensorId + " Fault Code: " + faultCode + " Count: " + count;
     }
@@ -856,7 +863,7 @@ function decodeModbusResponse(data) {
                         obj.set = "MB SET Config Reply: " + decodeMBConfig(data);
                     } else {
                         obj.set = "MB SET Config Error for Item:" + data[4] +
-                            (data.length > 5 ? " Error:" + data[data.length - 1] : "");	// the field that failed: the last byte, as units before 7.26 put a stray byte before it
+                            (data.length > 5 ? " Error:" + data[data.length - 1] : "");	// the field that failed: the last byte, as units of v7.25 and earlier put a stray byte before it
                     }
                 }
                 break;

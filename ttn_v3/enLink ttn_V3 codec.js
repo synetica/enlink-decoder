@@ -1,5 +1,5 @@
 // Synetica Payload Decoder for The Things Stack V3
-// 04 Nov 2026 (FW Ver:7.25)
+// 09 Dec 2026 (FW Ver:7.29)
 // Decodes the telemetry and the replies to V1 downlinks (A5 06/15 <cmd>)
 // The Things Stack accepts a payload formatter of up to 40960 bytes (40 KB).
 // Keep this file under that size with Windows CR LF line ends, the larger of the two.
@@ -21,6 +21,7 @@ function decodeUplink(input) {
  // System /Sensor IDs
  const SYSID_FW_VER = 0x00;
  const SENSID_SPS30 = 0x1C;
+ const SENSID_PIERA = 0x22;
  const SENSID_PLUGIN_GAS = 0x1E;
  const SENSID_FGS = 0x24;
  const SENSID_RADON = 0x2D;
@@ -1201,6 +1202,21 @@ function decodeUplink(input) {
         o.fault_0x2D_01 = "Radon Restarts: " + count_val;
       } else {
         o.fault_0x2D_x = "Radon General Error. Fault Code: " + fault_code + " Count: " + count_val;
+      }
+     } else if (sensor_id == SENSID_PIERA) {
+      // Piera particulates - 0x22/34 (v7.29)
+      if (fault_code == 0x01) {
+        o.fault_0x22_01 = "Piera Particle Count Read Fail: " + count_val;
+      } else if (fault_code == 0x02) {
+        o.fault_0x22_02 = "Piera Particle Mass Read Fail: " + count_val;
+      } else if (fault_code == 0x03) {
+        o.fault_0x22_03 = "Piera Setup Fail: " + count_val;
+      } else if (fault_code == 0x04) {
+        o.fault_0x22_04 = "Piera Command Fail: " + count_val;
+      } else if (fault_code == 0x05) {
+        o.fault_0x22_05 = "Piera Power Cycles: " + count_val;
+      } else {
+        o.fault_0x22_x = "Piera General Error. Fault Code: " + fault_code + " Count: " + count_val;
       }
      } else {
       o.fault_x="Unknown Sensor ID: " + sensor_id + " Fault Code: " + fault_code + " Count: " + count_val;

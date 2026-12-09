@@ -537,7 +537,7 @@ function decodeModbusResponse(data) {
                         obj.set = "MB SET Config Reply: " + DecodeMBConfig(data);
                     } else {
                         obj.set = "MB SET Config Error for Item:" + data[4] +
-                            (data.length > 5 ? " Error:" + data[data.length - 1] : "");	// the field that failed: the last byte, as units before 7.26 put a stray byte before it
+                            (data.length > 5 ? " Error:" + data[data.length - 1] : "");	// the field that failed: the last byte, as units of v7.25 and earlier put a stray byte before it
                     }
                 }
                 break;

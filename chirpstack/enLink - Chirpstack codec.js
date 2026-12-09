@@ -1,5 +1,5 @@
 // Used for decoding enLink Uplink LoRa Messages
-// Updated 04 Nov 2026 (FW Ver:7.25)
+// Updated 09 Dec 2026 (FW Ver:7.29)
 // 
 // https://github.com/synetica/enlink-decoder
 
@@ -13,6 +13,7 @@ const ENLINK_SYS_INFO = 0x00;
 // System /Sensor IDs
 const SYSID_FW_VER = 0x00;
 const SENSID_SPS30 = 0x1C;
+const SENSID_PIERA = 0x22;
 const SENSID_PLUGIN_GAS = 0x1E;
 const SENSID_FGS = 0x24;
 const SENSID_RADON = 0x2D;
@@ -2044,6 +2045,21 @@ function decodeTelemetry(data) {
                     } else {
                         obj.fault_0x2D_x = "Radon General Error. Fault Code: " + fault_code + " Count: " + count_val;
                     }
+                } else if (sensor_id == SENSID_PIERA) {
+                    // Piera particulates - 0x22/34 (v7.29)
+                    if (fault_code == 0x01) {
+                        obj.fault_0x22_01 = "Piera Particle Count Read Fail: " + count_val;
+                    } else if (fault_code == 0x02) {
+                        obj.fault_0x22_02 = "Piera Particle Mass Read Fail: " + count_val;
+                    } else if (fault_code == 0x03) {
+                        obj.fault_0x22_03 = "Piera Setup Fail: " + count_val;
+                    } else if (fault_code == 0x04) {
+                        obj.fault_0x22_04 = "Piera Command Fail: " + count_val;
+                    } else if (fault_code == 0x05) {
+                        obj.fault_0x22_05 = "Piera Power Cycles: " + count_val;
+                    } else {
+                        obj.fault_0x22_x = "Piera General Error. Fault Code: " + fault_code + " Count: " + count_val;
+                    }
                 } else {
                     obj.fault_x = "Unknown Sensor ID: " + sensor_id + " Fault Code: " + fault_code + " Count: " + count_val;
                 }
@@ -2377,7 +2393,7 @@ function decodeModbusResponse(data) {
                         obj.set = "MB SET Config Reply: " + decodeMBConfig(data);
                     } else {
                         obj.set = "MB SET Config Error for Item:" + data[4] +
-                            (data.length > 5 ? " Error:" + data[data.length - 1] : "");	// the field that failed: the last byte, as units before 7.26 put a stray byte before it
+                            (data.length > 5 ? " Error:" + data[data.length - 1] : "");	// the field that failed: the last byte, as units of v7.25 and earlier put a stray byte before it
                     }
                 }
                 break;

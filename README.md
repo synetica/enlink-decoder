@@ -4,7 +4,7 @@
 
 Online decoder can be found here: [LoRaWAN Tools with downlink decoder](https://synetica.github.io/enlink-decoder/#decoder)
 
-> Latest firmware release is v7.25
+> Latest firmware release is v7.29
 
 ## Table of Contents <!-- omit in toc -->
 - [Introduction](#introduction)
@@ -42,6 +42,7 @@ Online decoder can be found here: [LoRaWAN Tools with downlink decoder](https://
     - [Sensor Fault Code Messages](#sensor-fault-code-messages)
       - [SPS30 Particulates - Sensor ID: 28 `0x1C`](#sps30-particulates---sensor-id-28-0x1c)
       - [Flammable Gas - Sensor ID: 36 `0x24`](#flammable-gas---sensor-id-36-0x24)
+      - [Piera Particulates - Sensor ID: 34 `0x22`](#piera-particulates---sensor-id-34-0x22)
       - [Radon Gas Sensor - Sensor ID: 45 `0x2D`](#radon-gas-sensor---sensor-id-45-0x2d)
   - [enLink KPI Payload Data](#enlink-kpi-payload-data)
 - [Downlink Payload](#downlink-payload)
@@ -149,7 +150,7 @@ Link to: [Air / Air-X Downlinks](#fan-run-time-airair-x-downlinks)
 | | V | `0x04`, `0x05`, `0x12`, `0x3F`| Pressure, VOC IAQ, bVOC, CO<sub>2</sub>e - [VOC Sensor Downlinks](#voc-sensor-downlinks)|
 | | R | `0x75`, `0x76`, `0x77`, `0x78`, `0x79`, `0x7A`, `0x7B`, `0x7C`| Radon Gas Uptime and concentrations - [Radon Sensor Downlinks](#radon-sensor-downlinks) |
 | | C | `0x08`| NDIR CO<sub>2</sub> ppm - [CO<sub>2</sub> Sensor Downlinks](#carbon-dioxide-sensor-downlinks) |
-| | F | `0x73`, `0x74`| Flammable Gas Sensor|
+| | F | `0x73`, `0x74`| Flammable Gas Sensor (up to v7.25; from v7.27 only on the [enLink RAQ](#enlink-raq---rugged-air-quality))|
 | | I | `0x36`, `0x37`, `0x38`, `0x39`, `0x3A`| Indoor TVOC Sensor (enLink IAQ) - [TVOC Sensor Downlinks](#tvoc-sensor-downlinks) |
 | | D | `0x67`, `0x68`| Outdoor EPA Sensor (enLink OAQ) [EPA/Ozone Sensor Downlinks](#epaozone-sensor-downlinks) |
 | | O | `0x61`| Ozone (Discontinued after v7.10)|
@@ -157,8 +158,9 @@ Link to: [Air / Air-X Downlinks](#fan-run-time-airair-x-downlinks)
 | | G | `0x61`, `0x66`| Single Gas Sensor - [Gas Sensor Downlinks](#gas-sensor-downlinks) |
 | | S | `0x50`, `0x51`, `0x52`| Sound |
 | | P+| `0x57`, `0x58`, `0x59`, `0x5A`,<br/>`0x5B`, `0x5C`, `0x5D`, `0x5E`, `0x5F`, `0x60`| Particles ([IAQ](https://synetica.net/enlink-iaq/)/[OAQ](https://synetica.net/enlink-oaq/)) </br> [Particulate Sensor Downlinks](#airair-x-and-iaqoaq-particulate-sensor-downlinks) |
-| | PP| `0x69`, `0x6A`, `0x6B`, `0x57`, `0x58`, `0x6C`, <br/>`0x5A`, `0x6D`, `0x6E`, `0x5B`, `0x5C`, `0x5D`, <br/>`0x6F`, `0x5F`, <br/>`0x3C`, `0x3D` | Particles ([IAQ Plus](https://synetica.net/enlink-iaq-plus/)) </br> [Particulate Sensor Downlinks](#iaq-plusvape-particulate-sensor-downlinks) </br> **Unit must be externally powered** </br></br> Compensated Temp/Humidity |
-| | PV| `0x69`, `0x6A`, `0x6B`, `0x57`, `0x58`, `0x6C`, <br/>`0x5A`, `0x6D`, `0x6E`, `0x5B`, `0x5C`, `0x5D`, <br/>`0x6F`, `0x5F`, `0x70`, `0x71`, `0x72`, <br/>`0x3C`, `0x3D` | Particles, Smoke/Vape ([IAQ Vape](https://synetica.net/enlink-iaq-vape/)) - Includes [ATI](#ati---adaptive-transmission-interval) feature </br> [Particulate Sensor Downlinks](#iaq-plusvape-particulate-sensor-downlinks) </br> **Unit must be externally powered** </br></br> Compensated Temp/Humidity |
+| | PP| `0x69`, `0x6A`, `0x6B`, `0x57`, `0x58`, `0x6C`, <br/>`0x5A`, `0x6D`, `0x6E`, `0x5B`, `0x5C`, `0x5D`, <br/>`0x6F`, `0x5F`, <br/>`0x3C`, `0x3D` | Particles ([IAQ Plus](https://synetica.net/enlink-iaq-plus/)) </br> [Particulate Sensor Downlinks](#iaq-plusvape-particulate-sensor-downlinks) </br> **Unit must be externally powered** </br></br> Compensated Temp/Humidity </br> [Fault codes](#piera-particulates---sensor-id-34-0x22) `0xFE` from v7.29 |
+| | PP ISO | As PP | IAQ Plus ISO (firmware code FW-AQ-VCPP-ISO, from v7.29): the IAQ Plus with the ISO-7100 particulate sensor. The uplink is the same as PP |
+| | PV| `0x69`, `0x6A`, `0x6B`, `0x57`, `0x58`, `0x6C`, <br/>`0x5A`, `0x6D`, `0x6E`, `0x5B`, `0x5C`, `0x5D`, <br/>`0x6F`, `0x5F`, `0x70`, `0x71`, `0x72`, <br/>`0x3C`, `0x3D` | Particles, Smoke/Vape ([IAQ Vape](https://synetica.net/enlink-iaq-vape/)) - Includes [ATI](#ati---adaptive-transmission-interval) feature </br> [Particulate Sensor Downlinks](#iaq-plusvape-particulate-sensor-downlinks) </br> **Unit must be externally powered** </br></br> Compensated Temp/Humidity </br> [Fault codes](#piera-particulates---sensor-id-34-0x22) `0xFE` from v7.29 |
 
 ## enLink ZonePlus
 
@@ -223,7 +225,9 @@ Available from 2026. The unit is powered either externally or with a 3.6V D-Cell
 | | I | `0x36`, `0x37`, `0x38`, `0x39`, `0x3A` | Indoor TVOC Sensor (ZMOD4410) - [TVOC Sensor Downlinks](#tvoc-sensor-downlinks) |
 | | D | `0x67`, `0x68` | Outdoor EPA Sensor (ZMOD4510) - [EPA/Ozone Sensor Downlinks](#epaozone-sensor-downlinks) |
 | | O3 | `0x61` | Ozone ppb (ZMOD4510) - [EPA/Ozone Sensor Downlinks](#epaozone-sensor-downlinks) |
-| | G | `0x61`, `0x66` | Up to two Gas Sensors - [Gas Sensor Downlinks](#gas-sensor-downlinks) |
+| | G | `0x61`, `0x66` | Single Gas Sensor (on the sensor port, so not with F or R) - [Gas Sensor Downlinks](#gas-sensor-downlinks) |
+| | F | `0x01`, `0x3B`, `0x04`, `0x73`, `0x74` | Flammable Gas Sensor (v7.25: with V, C and P+). From v7.27 the F build carries the flammable gas sensor and nothing else (no V, C, I, D, O3, G, R or P+): its temperature, humidity and pressure (`0x01`, `0x3B`, `0x04`) come from the flammable gas sensor itself - [Flammable Gas Sensor Downlink](#flammable-gas-sensor-downlink) |
+| | R | `0x75`, `0x76`, `0x77`, `0x78`, `0x79`, `0x7A`, `0x7B`, `0x7C` | Radon Gas Uptime and concentrations - [Radon Sensor Downlinks](#radon-sensor-downlinks) |
 | | P+ | `0x57`, `0x58`, `0x59`, `0x5A`,<br/>`0x5B`, `0x5C`, `0x5D`, `0x5E`, `0x5F`, `0x60` | Particles - [Particulate Sensor Downlinks](#airair-x-and-iaqoaq-particulate-sensor-downlinks) |
 
 ## enLink Modbus
@@ -339,7 +343,7 @@ Each **Data Type** can use 1 or more bytes to send the value according to the fo
 
 </br>
 
-> **A sensor that failed to read is left out.** From firmware v7.27 an uplink carries no value for a sensor whose latest read failed, where it carried zeros or the last good values: the particulate (SPS30) and gas (EC Sense) values on the Zone family, as the RAQ already did; the differential pressure and air flow (`0x2C`, `0x2D`) on the Status DP and DPT until a read works again; and the EPA and ozone values of a ZMOD4510 while it is disabled. A decoder simply finds those keys missing from that uplink.
+> **A sensor that failed to read is left out.** From firmware v7.27 an uplink carries no value for a sensor whose latest read failed, where it carried zeros or the last good values: on the RAQ the temperature and humidity (`0x01`, `0x3B`), CO2 (`0x08`), gas (`0x61`, `0x66`), particulate (`0x57` to `0x60`) and TVOC (`0x36` to `0x3A`) values; the particulate (SPS30) and gas (EC Sense) values on the Zone family; the differential pressure and air flow (`0x2C`, `0x2D`) on the Status DP and DPT until a read works again; and the EPA and ozone values of a ZMOD4510 while it is disabled. From v7.29 the same goes for the radon values (`0x75` to `0x7C`), the Piera particle values on the IAQ Plus, IAQ Plus ISO and IAQ Vape (a failed count read leaves out the counts; a failed mass read, a start-up step that stops the cycle or a sensor still silent after its power cycle leaves out both), and an electrochemical gas module that reports in a unit other than ppm or ppb. A decoder simply finds those keys missing from that uplink.
 
 ## Uplink Payload 'Type'
 
@@ -626,7 +630,7 @@ The Gas classes are listed here:
 | 2 - `0x02`   | Hydrogen Mixture       |     | 3 - `0x03`   | Methane               |
 | 4 - `0x04`   | Light Gas              |     | 5 - `0x05`   | Medium Gas            |
 | 6 - `0x06`   | Heavy Gas              |     |
-| 253 - `0xFD` | Unknown Gas            |     | 254 - `0xFE` | Under Range: < -5%LEL |
+| 253 - `0xFD` | Unknown Gas (from v7.27, with 51 %LEL or more: the sensor's high-gas alarm) |     | 254 - `0xFE` | Under Range: < -5%LEL |
 | 255 - `0xFF` | Over Range: >= 110%LEL |
 
 </br>
@@ -713,7 +717,25 @@ All the values are a count of the occurence of each condition.
 | `0xFC` | Sensor restart | Transmit/Receive failed too many times and the sensor was restarted. |
 | `0xFF` | Unknown Status | Unknown status ID received from sensor.|
 
-> Note: These packets are only sent if the count is greater than zero. </br> You can reset these counters with a downlink.
+> Note: These packets are only sent if the count is greater than zero. </br> You can reset these counters with the downlink `A5 01 59`. </br> From v7.27 the counts are held back while the sensor starts up: they are dropped if the sensor then reads. They are sent, with a restart (`0xFC`) counted, if the sensor does not answer at all or has not read within 150 seconds of starting its measurement. `0xFF` also covers the obsolete status codes `0x03`, `0x04` and `0x20`.
+
+#### Piera Particulates - Sensor ID: 34 `0x22`
+
+Available from v7.29 onwards. IAQ Plus, IAQ Plus ISO and IAQ Vape (options PP and PV).
+
+> Example Payload Data: `FE 22 05 00 02`
+
+The example shows Sensor-ID `0x22` (34 decimal). This is the Piera particulate sensor. Fault-Code is `0x05` (5 decimal). This is 'Power Cycles'. The value is 0x0002 (2 decimal) - this is the number of times the sensor stopped answering and was switched off and on again since the last power-up.
+
+| Fault Code | Name | Value Description |
+| :--------- | :--- | :---------------- |
+| `0x01` | Particle Count Read Fail | Count. A particle count read failed after all its retries. No particle counts are sent until a count read works again. |
+| `0x02` | Particle Mass Read Fail | Count. A particle mass read failed after all its retries. No particle mass or particle count values are sent until a mass read works again. |
+| `0x03` | Setup Fail | Count. A sensor start-up step failed after all its retries: the cleaning interval, auto-cleaning off or the data unit, or one of the sensor information reads (status, serial number, version and the others). |
+| `0x04` | Command Fail | Count. A cleaning or fan command failed after all its retries. |
+| `0x05` | Power Cycles | Count. The sensor stopped answering and was switched off and on again, at most once per read cycle. |
+
+> Note: These packets are only sent if the count is greater than zero. The counts start from zero at power-up and stop at 65535. They can be cleared from the USB menu.
 
 #### Radon Gas Sensor - Sensor ID: 45 `0x2D`
 
@@ -725,9 +747,9 @@ The example shows Sensor-ID `0x2D` (45 decimal). This is the Radon gas sensor. T
 
 | Fault Code | Name    | Value Description |
 | :--------- | :------ | :---------------- |
-| `0x01`     | Restart | Count. After 7 comms failures the sensor will be power cycled. |
+| `0x01`     | Restarts | Count. After 7 missed reads (about 90 seconds) the sensor is switched off and restarted. From v7.29 it is restarted after 1, 2, 5, 15 and then 60 minutes, and hourly while it keeps failing, and the count is sent even if the sensor never answered; no radon values are sent while it is failing. |
 
-> Note: These packets are only sent if the count is greater than zero.
+> Note: These packets are only sent if the count is greater than zero. Clear the count with the downlink `A5 02 5A 02`, or restart the sensor with `A5 02 5A 01`, which clears it too.
 
 </br>
 
@@ -766,7 +788,7 @@ Example code for different LoRaWAN Network Servers (LNS) is included in the fold
 
 Downlink payloads are sent to re-configure the device. When the device processes the payload, it acknowledges the message by transmitting an ACK/NACK and the identifier code. This is to notify the user that the message has been received. An example to decode the ACK/NACK messages that are sent from the end-node to the LNS is included in the example decoder source files.
 
-From firmware v7.27 the commands `0x22`, `0x2D` to `0x3B`, `0x43`, `0x46`, `0x49`, `0x4A`, `0x4B`, `0x54`, `0x56`, `0xD0` and `0xD1` refuse a value outside the range the tables below give: the reply is a NACK and the setting does not change. Earlier versions replied ACK and stored the nearest limit, or a wrong value. `0x3F` refused a value above `2` before as well, but with the unknown-command reply `A5 15 00`; from v7.26 its NACK carries its own code, `A5 15 3F`. For the KPI commands `0x15` and `0x16`, see below.
+From firmware v7.27 the commands `0x22`, `0x2D` to `0x3B`, `0x43`, `0x46`, `0x49`, `0x4A`, `0x4B`, `0x54`, `0x56`, `0xD0` and `0xD1` refuse a value outside the range the tables below give: the reply is a NACK and the setting does not change. Earlier versions replied ACK and stored the nearest limit, or a wrong value. `0x3F` refused a value above `2` before as well, but with the unknown-command reply `A5 15 00`; from v7.27 its NACK carries its own code, `A5 15 3F`. From v7.27 `0x41` refuses a delta offset outside -20000 to 20000 Pa with the NACK `A5 15 41`. For the KPI commands `0x15` and `0x16`, see below.
 
 ## Downlink Payload Structure
 | Header | Msg Len | Command | Value     |
@@ -1105,6 +1127,7 @@ The following are used in devices with CO<sub>2</sub> sensor
 | Set the Out-of-Bounds limits<br />**Only GSS model**      | 3       | `0x29`  | `10` to `5000` ppm (`0x000A` to `0x1388`)   |
 | Set initial auto-cal interval<br />**Only GSS model**     | 3       | `0x2A`  | `1` to `8760` hours (`0x0001` to `0x2238`)  |
 | Set CO2 radio packet to unfiltered (from v7.24)           | 2       | `0x5C`  | `0`/`1` (Filtered/Unfiltered)               |
+| Set CO2 read mode (from v7.25)<br />**Only Sunrise model on I2C** | 2 | `0x5D` | `0` - 32 samples, unfiltered (default); `1` - Legacy: 8 samples, filtered (from v7.27 any value other than `0` selects Legacy; v7.25 refuses a value above `1` with a NACK) |
 
 | Example Setting                                                           | Message          |
 | :------------------------------------------------------------------------ | :--------------- |
@@ -1276,6 +1299,8 @@ The following over-the-air settings are used for the enLink Status Differential 
 | Only transmit pressure value | `A5 02 3F 00`          |
 | Zero the reading             | `A5 01 40`             |
 | Set delta offset to `-1.234` | `A5 05 41 BF 9D F3 B6` |
+
+> Note: From v7.27 the delta offset must be between -20000 and 20000 Pa. A value outside that range gets the NACK `A5 15 41` and the offset does not change.
 
 For an online value converter, see [Hex to Float Converter](https://gregstoll.com/~gregstoll/floattohex/)
 
