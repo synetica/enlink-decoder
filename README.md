@@ -339,6 +339,8 @@ Each **Data Type** can use 1 or more bytes to send the value according to the fo
 
 </br>
 
+> **A sensor that failed to read is left out.** From firmware v7.27 an uplink carries no value for a sensor whose latest read failed, where it carried zeros or the last good values: the particulate (SPS30) and gas (EC Sense) values on the Zone family, as the RAQ already did; the differential pressure and air flow (`0x2C`, `0x2D`) on the Status DP and DPT until a read works again; and the EPA and ozone values of a ZMOD4510 while it is disabled. A decoder simply finds those keys missing from that uplink.
+
 ## Uplink Payload 'Type'
 
 | Type Hex&nbsp;Dec | System Message| Num Bytes |
@@ -764,7 +766,7 @@ Example code for different LoRaWAN Network Servers (LNS) is included in the fold
 
 Downlink payloads are sent to re-configure the device. When the device processes the payload, it acknowledges the message by transmitting an ACK/NACK and the identifier code. This is to notify the user that the message has been received. An example to decode the ACK/NACK messages that are sent from the end-node to the LNS is included in the example decoder source files.
 
-From firmware v7.26 the commands `0x22`, `0x2D` to `0x3B`, `0x43`, `0x46`, `0x49`, `0x4A`, `0x4B`, `0x54`, `0x56`, `0xD0` and `0xD1` refuse a value outside the range the tables below give: the reply is a NACK and the setting does not change. Earlier versions replied ACK and stored the nearest limit, or a wrong value. `0x3F` refused a value above `2` before as well, but with the unknown-command reply `A5 15 00`; from v7.26 its NACK carries its own code, `A5 15 3F`. For the KPI commands `0x15` and `0x16`, see below.
+From firmware v7.27 the commands `0x22`, `0x2D` to `0x3B`, `0x43`, `0x46`, `0x49`, `0x4A`, `0x4B`, `0x54`, `0x56`, `0xD0` and `0xD1` refuse a value outside the range the tables below give: the reply is a NACK and the setting does not change. Earlier versions replied ACK and stored the nearest limit, or a wrong value. `0x3F` refused a value above `2` before as well, but with the unknown-command reply `A5 15 00`; from v7.26 its NACK carries its own code, `A5 15 3F`. For the KPI commands `0x15` and `0x16`, see below.
 
 ## Downlink Payload Structure
 | Header | Msg Len | Command | Value     |
@@ -873,7 +875,7 @@ This uses a bit-map to enable/disable all KPI options in one message.
 | Include RX RSSI, RX SNR and CPU Temperature (0x4E) | `A5 03 15 18 02` |
 | Include every KPI                                  | `A5 03 15 FF FE` |
 
-From v7.26 a value with bit 0 of byte 2 set, `FF FF` for example, is refused with a NACK and no KPI changes. A KPI the device cannot send, the battery KPIs on the Air or the Modbus and the fan run time on anything but the Air, is accepted and has no effect.
+Bit 0 of byte 2 stands for no KPI and is ignored, so `FF FF` does what `FF FE` does. A KPI the device cannot send, the battery KPIs on the Air or the Modbus and the fan run time on anything but the Air, is accepted and has no effect.
 
 ### Set included KPIs - Second Method (Command `0x16`)
 
@@ -898,7 +900,7 @@ This uses a message to enable/disable a single KPI at a time. The message is a s
 | Include Battery Voltage | `A5 03 16 02 01` |
 | Disable Battery Voltage | `A5 03 16 02 00` |
 
-From v7.26 an index above `0x0E`, `A5 03 16 0F 01` for example, is refused with a NACK. Earlier versions replied ACK and changed nothing. As with `0x15`, a KPI the device cannot send is accepted and has no effect.
+From v7.27 an index above `0x0E`, `A5 03 16 0F 01` for example, is refused with a NACK. Earlier versions replied ACK and changed nothing. As with `0x15`, a KPI the device cannot send is accepted and has no effect.
 
 </br>
 
@@ -1228,7 +1230,7 @@ The following are used in devices with a Gas sensor (Option Code 'G')
 | Set trim value for ppb reading   | 2       | `0x33`  | `-100` to `100` (`0x9C` to `0x64`)       |
 | Set trim value for µg/m³ reading | 2       | `0x34`  | `-100` to `100` (`0x9C` to `0x64`)       |
 
-Before firmware v7.26 the number of reads per sample (`0x2F`) and the read interval (`0x30`) went up to `60` (`0x3C`); a device set above `10` uses `10` from v7.26.
+Before firmware v7.27 the number of reads per sample (`0x2F`) and the read interval (`0x30`) went up to `60` (`0x3C`); a device set above `10` uses `10` from v7.27.
 
 ### Leak Sensor Downlinks
 
