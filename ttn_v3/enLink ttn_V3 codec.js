@@ -1311,7 +1311,7 @@ function decodeUplink(input) {
    o.reply="Error: Reply has no command byte. Data: " + bytesToHexError(d, -1);
   } else if (d[2] === ENL_SYS_INFO) {
    // Only the ACK carries the version (A5 06 00 <major> <minor>). A NACK with 0x00 is the reply to an unknown command
-   o.command=(ack && d.length >= 5) ? "Device Firmware Version: " + d[3] + "." + d[4] : "Unknown command";
+   o.command=(ack && d.length >= 5) ? "Device Firmware Version: " + d[3] + "." + (d[4] < 10 ? "0" : "") + d[4] : "Unknown command";
   } else {
    o.command=DL_CMDS[d[2]] || "Unknown command 0x" + hex(d[2]);
   }

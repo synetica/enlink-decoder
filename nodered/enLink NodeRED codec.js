@@ -2079,7 +2079,7 @@ function decodeStdResponse(data) {
     if (data[2] == ENLINK_SEND_SYS_INFO) {
         // Only the ACK carries the version. A NACK with 0x00 is the reply to an unknown command
         if (data[1] == ENLINK_ACK && data.length >= 5) {
-            obj.command = "Device Firmware Version: " + data[3] + "." + data[4];
+            obj.command = "Device Firmware Version: " + data[3] + "." + (data[4] < 10 ? "0" : "") + data[4];
         } else {
             obj.command = "Unknown command";
         }

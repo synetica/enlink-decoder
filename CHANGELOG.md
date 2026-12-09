@@ -7,6 +7,7 @@
 - 3 Nov. TTN v3 decoder: decodes the replies to downlink commands, as the other decoders do.
 - 4 Nov. Modbus decoding: the delete NACK names its item (not `Item:127`), an exception reply reads `Item:3 Exception:2` and the set-config NACK gives the failing field's error number; also in the archived ChirpStack Modbus codec.
 - 4 Nov. README: corrected downlink examples and values: leak hysteresis, IAQ Plus/Vape message include, KPI `0x15`/`0x16`, and ZoneView `0x44`/`0x45` (the wrong way round).
+- 4 Nov. Decoders: the firmware version reply shows its minor number in two digits, `7.05`, where it showed `7.5`.
 
 ## 2026 October Updates
 
