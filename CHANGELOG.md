@@ -14,6 +14,7 @@
 - 6 Nov. README: the gas downlinks `0x2F` and `0x30` take `1` to `10` from firmware v7.27 (they took `1` to `60`).
 - 12 Nov. Decoders: a single-byte uplink (the Join Check zero byte, also sent from firmware v7.27 when there is nothing to report) is answered quietly by every decoder.
 - 13 Nov. ThingPark decoders: the firmware version uplink (from v7.20) decodes (`fw_version`); the replies `A5 06 00` and `A5 15 00` read `Device Firmware Version` and `Unknown command`, not `Command parse failure: 0`.
+- 13 Nov. ChirpStack README: from firmware v7.20 the archived codecs do not decode the first uplink after power-up, nor the next after `A5 01 00` (both start with the firmware version); the general ChirpStack codec does.
 
 ## 2026 October Updates
 
