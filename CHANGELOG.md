@@ -6,6 +6,7 @@
 - 3 Nov. Decoders: a reply to a command the decoder does not know keeps its `ACK` or `NACK`, e.g. `Unknown command 0x5E`, where it read `Unexpected Command byte. Data: ...`.
 - 3 Nov. TTN v3 decoder: decodes the replies to downlink commands, as the other decoders do.
 - 4 Nov. Modbus decoding: the delete NACK names its item (not `Item:127`), an exception reply reads `Item:3 Exception:2` and the set-config NACK gives the failing field's error number; also in the archived ChirpStack Modbus codec.
+- 4 Nov. README: corrected downlink examples and values: leak hysteresis, IAQ Plus/Vape message include, KPI `0x15`/`0x16`, and ZoneView `0x44`/`0x45` (the wrong way round).
 
 ## 2026 October Updates
 

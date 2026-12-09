@@ -801,8 +801,8 @@ When the enLink device receives a downlink message, it first checks the port byt
 | Set Join Check Packet Type (v5.07) | 2 | `0x10`| `0` = 'Standard' or `1` = 'Single Byte' of value `0x00`|
 | [ATI](#ati---adaptive-transmission-interval) Min TX Interval Index (v5.08) | 2 | `0x11`| `1` to `11`|
 | [ATI](#ati---adaptive-transmission-interval) Max TX Interval Index (v5.08) | 2 | `0x12`| `1` to `11`|
-| Disable/Enable KPI values in radio packet| 5 | `0x15`| `0x0000` to `0x3FFF` Each bit corresponds to the 14 KPI messages `0x41` to `0x4E`|
-| Disable/Enable KPI values in radio packet: Alternative method| 5 | `0x16`| First byte is the index: 0 to 14. `0x00` to `0x0E`. Index corresponds to the 15 KPI messages `0x40` to `0x4E`. Second byte is either off or on, `0x00`, `0x01` |
+| Disable/Enable KPI values in radio packet| 3 | `0x15`| `0x0000` to `0xFFFE` Each bit corresponds to the 15 KPI messages `0x40` to `0x4E`|
+| Disable/Enable KPI values in radio packet: Alternative method| 3 | `0x16`| First byte is the index: 0 to 14. `0x00` to `0x0E`. Index corresponds to the 15 KPI messages `0x40` to `0x4E`. Second byte is either off or on, `0x00`, `0x01` |
 
 ### WELL Specific Downlink Messages
 
@@ -1202,7 +1202,7 @@ For the 'Message Include' settings, you should set the bit value to `1` to inclu
 | Bit 7 - Not used  |     | Bit 7 - Not used  |
 
 > To include `PM 10.0`, `PM 2.5`, `PM 1.0`, `PM 0.5` and `PC 1.0` data values: </br>
-> -- Payload Data:  `A5 03 3E 59 08`
+> -- Payload Data:  `A5 03 3E 5C 08`
 
 ### Gas Sensor Downlinks
 
@@ -1243,7 +1243,7 @@ Note: All options are shown. However, for the supplied leak cable, the Alarm Mod
 | :-------------------------- | :--------------- |
 | Mode = Low Threshold        | `A5 02 35 02`    |
 | Low Alarm Level = 1000 kOhm | `A5 03 38 03 E8` |
-| Low Hysteresis = 100 kOhm   | `A5 03 39 01 2C` |
+| Low Hysteresis = 100 kOhm   | `A5 03 39 00 64` |
 | Sample Interval = 3 minutes | `A5 03 3A 00 B4` |
 
 ### Differential Pressure / Air Flow Downlinks
@@ -1277,8 +1277,8 @@ The following are used in the Zone View product that includes an e-paper display
 | Name| Msg Len | Command | Value|
 | :-------- | :------ | :------ | :-------- |
 | Screen Refresh Interval | 2 | `0x43`| `5` to `30` minutes|
-| Top line of display | 2 | `0x44`| `0`/`1` Temperature or Humidity|
-| Temperature Units | 2 | `0x45`| `0`/`1` Celsius or Fahrenheit|
+| Top line of display | 2 | `0x44`| `0`/`1` Humidity or Temperature|
+| Temperature Units | 2 | `0x45`| `0`/`1` Fahrenheit or Celsius|
 | Comfort Indicator | 2 | `0x46`| `0`/`1`/`2` None/Face/House|
 | Comfort Indicator Location| 2 | `0x47`| `0`/`1` Left or Right|
 | Comfort Indicator Status logic based on | 2 | `0x48`| `0`/`1` Internal rH Sensor/Downlink Message|
