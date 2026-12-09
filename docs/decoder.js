@@ -790,6 +790,12 @@ function js_decoder(msg) {
 
                 case ENLINK_COS_STATUS: // Change-of-State U16
                     // Byte 1 = Triggered, Byte 2 = Input state
+                    if (i + 2 >= data.length) {
+                        // Cut short by the end of the uplink: a data error, as for an unknown type byte
+                        obj.error = "Telemetry: Error at byte index " + i + "  Data: " + bytesToHexError(data, i);
+                        i = data.length;
+                        break;
+                    }
                     obj.cos_trig_byte = '0x' + ('0' + (data[i + 1]).toString(16).toUpperCase()).slice(-2);
                     if (data[i + 1] === 0) {
                         // Transmission was triggered with button press or ATI timeout

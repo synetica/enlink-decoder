@@ -942,6 +942,12 @@ function decodeTelemetry(data) {
                 break;
             case ENLINK_COS_STATUS: // Change-of-State U16
                 // Byte 1 = Triggered, Byte 2 = Input state
+                if (i + 2 >= data.length) {
+                    // Cut short by the end of the uplink: a data error, as for an unknown type byte
+                    obj.error = "Data Error at byte index " + i + "  Data: " + bytesToHexError(data, i);
+                    i = data.length;
+                    break;
+                }
                 let cos = {};
                 cos.trig_byte = '0x' + ('0' + (data[i + 1]).toString(16).toUpperCase()).slice(-2);
                 if (data[i + 1] === 0) {

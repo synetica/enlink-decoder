@@ -577,6 +577,12 @@ function decodeUplink(input) {
      i += 4;
      break;
     case ENL_COS_STATUS:
+     if (i + 2 >= d.length) {
+      // Cut short by the end of the uplink: a data error, as for an unknown type byte
+      o.error="Data Error at byte index " + i + "  Data: " + bytesToHexError(d, i);
+      i=d.length;
+      break;
+     }
      let b=false;
      b=(d[i + 1] & 0x01) > 0;
      o.cos_ip_1_hl=b ? 1 : 0;

@@ -1,5 +1,5 @@
 // Synetica enLink Pulse Codec for Chirpstack v3 and v4
-// 29 May 2025 (FW Ver:7.14)
+// 04 Nov 2026 (FW Ver:7.14)
 // https://github.com/synetica/enlink-decoder
 
 // Uplink Data
@@ -138,6 +138,12 @@ function decodeTelemetry(data) {
                 break;
             case ENLINK_COS_STATUS: // Change-of-State U16
                 // Byte 1 = Triggered, Byte 2 = Input state
+                if (i + 2 >= data.length) {
+                    // Cut short by the end of the uplink: a data error, as for an unknown type byte
+                    obj.error = "Error at index " + i + "  Byte value " + data[i];
+                    i = data.length;
+                    break;
+                }
                 obj.cos_trig_byte = '0x' + ('0' + (data[i + 1]).toString(16).toUpperCase()).slice(-2);
                 if (data[i + 1] === 0) {
                     // Transmission was triggered with button press or ATI timeout
