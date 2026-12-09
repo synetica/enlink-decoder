@@ -764,6 +764,8 @@ Example code for different LoRaWAN Network Servers (LNS) is included in the fold
 
 Downlink payloads are sent to re-configure the device. When the device processes the payload, it acknowledges the message by transmitting an ACK/NACK and the identifier code. This is to notify the user that the message has been received. An example to decode the ACK/NACK messages that are sent from the end-node to the LNS is included in the example decoder source files.
 
+From firmware v7.26 the commands `0x22`, `0x2D` to `0x3B`, `0x43`, `0x46`, `0x49`, `0x4A`, `0x4B`, `0x54`, `0x56`, `0xD0` and `0xD1` refuse a value outside the range the tables below give: the reply is a NACK and the setting does not change. Earlier versions replied ACK and stored the nearest limit, or a wrong value. `0x3F` refused a value above `2` before as well, but with the unknown-command reply `A5 15 00`; from v7.26 its NACK carries its own code, `A5 15 3F`. For the KPI commands `0x15` and `0x16`, see below.
+
 ## Downlink Payload Structure
 | Header | Msg Len | Command | Value     |
 | ------ | ------- | ------- | --------- |
@@ -856,7 +858,7 @@ This uses a bit-map to enable/disable all KPI options in one message.
 
 | Byte 1 - KPI Name (Uplink Type byte)  |     | Byte 2 - KPI Name (Uplink Type byte)  |
 | :------------------------------------ | --- | :------------------------------------ |
-| Bit 0 - Transmit power (0x47)         |     | Bit 0 - n/a                           |
+| Bit 0 - Transmit power (0x47)         |     | Bit 0 - Not used, keep 0              |
 | Bit 1 - Transmit Time (0x46)          |     | Bit 1 - CPU Temperature (0x4E)        |
 | Bit 2 - Downlink message count (0x45) |     | Bit 2 - Air Fan Run Time (0x4D)       |
 | Bit 3 - Received SNR  (0x44)          |     | Bit 3 - Login Fail Count (0x4C)       |
@@ -869,6 +871,9 @@ This uses a bit-map to enable/disable all KPI options in one message.
 | :------------------------------------------------- | :--------------- |
 | Include Battery Status and Battery Voltage         | `A5 03 15 60 00` |
 | Include RX RSSI, RX SNR and CPU Temperature (0x4E) | `A5 03 15 18 02` |
+| Include every KPI                                  | `A5 03 15 FF FE` |
+
+From v7.26 a value with bit 0 of byte 2 set, `FF FF` for example, is refused with a NACK and no KPI changes. A KPI the device cannot send, the battery KPIs on the Air or the Modbus and the fan run time on anything but the Air, is accepted and has no effect.
 
 ### Set included KPIs - Second Method (Command `0x16`)
 
@@ -892,6 +897,8 @@ This uses a message to enable/disable a single KPI at a time. The message is a s
 | Include Battery Status  | `A5 03 16 01 01` |
 | Include Battery Voltage | `A5 03 16 02 01` |
 | Disable Battery Voltage | `A5 03 16 02 00` |
+
+From v7.26 an index above `0x0E`, `A5 03 16 0F 01` for example, is refused with a NACK. Earlier versions replied ACK and changed nothing. As with `0x15`, a KPI the device cannot send is accepted and has no effect.
 
 </br>
 
