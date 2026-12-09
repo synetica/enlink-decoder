@@ -2444,7 +2444,8 @@ if (node_src_mt_lora == 1) {
 // (3) Ignore empty payloads or single byte join check data
 if (obj.data) {
     if ((obj.data.length === 0) || (obj.data.length == 1)) {
-        if (show_optional_warnings == 1) {
+        // A single byte is expected (a Join Check, or a message with nothing to report): dropped without a warning
+        if ((show_optional_warnings == 1) && (obj.data.length === 0)) {
             node.warn("Data array length warning. Length is: " + obj.data.length);
         }
         return null;

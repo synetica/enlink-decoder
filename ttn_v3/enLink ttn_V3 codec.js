@@ -1324,6 +1324,10 @@ function decodeUplink(input) {
   return o;
  }
 
+ // A single byte is a Join Check, or a message with nothing to report: no data, no warning, no error
+ if (bytes.length === 1) {
+  return { data: {}, warnings: warnings, errors: errors };
+ }
  return {
   data: (bytes[0] === ENL_HEADER) ? DecodeReply(bytes) : DecodePayload(bytes),
   warnings: warnings,

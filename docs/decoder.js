@@ -72,6 +72,10 @@ function js_decoder(msg) {
         if (msg.payload.length === 0) {
             return "Error: there is no data to decode";
         }
+        // A single byte is a Join Check, or a message with nothing to report
+        if (msg.payload.length === 1) {
+            return "Is single byte (Join Check possibly)";
+        }
     } else {
         return "Error: no data to decode";
     }

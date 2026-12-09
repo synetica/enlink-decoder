@@ -12,6 +12,7 @@
 - 4 Nov. Online decoder page: removed a stray `<footer>` and `</main>` tag that doubled the footer padding.
 - 4 Nov. README: the downlinks that from firmware v7.27 refuse an out-of-range value with a NACK and leave the setting unchanged; `0x3F` above 2 gets `A5 15 3F`, where it got `A5 15 00`.
 - 6 Nov. README: the gas downlinks `0x2F` and `0x30` take `1` to `10` from firmware v7.27 (they took `1` to `60`).
+- 12 Nov. Decoders: a single-byte uplink (the Join Check zero byte, also sent from firmware v7.27 when there is nothing to report) is answered quietly by every decoder.
 
 ## 2026 October Updates
 

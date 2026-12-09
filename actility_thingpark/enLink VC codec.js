@@ -342,7 +342,8 @@ function decodeUplink(input) {
         return result;
     }
     if (input.bytes.length === 1) {
-        result.errors.push("Payload is a single byte (possible Join Check)");
+        // Not an error: a Join Check, or a message with nothing to report
+        result.data = { message: "Is single byte (Join Check possibly)" };
         return result;
     }
     if (input.bytes[0] == ENLINK_HEADER) {
