@@ -999,9 +999,13 @@ The following are used in the enLink Air/Air-X
 | Name              | Msg Len | Command | Value                                        |
 | :---------------- | :------ | :------ | :------------------------------------------- |
 | Case Fan Run Time | 3       | `0x22`  | `10` to `600` Seconds (`0x000A` to `0x0258`) |
+| Pump Speed        | 3       | `0x5E`  | From v7.30, units with a pump: `0` to `1000` per mille of full speed (`0x0000` to `0x03E8`): `1000` is full speed, `0` the slowest |
+| Pump Ramp         | 3       | `0x5F`  | From v7.30, units with a pump: `0` to `30000` ms each way, in steps of 100 (`0x0000` to `0x7530`) |
 
 > For example, to set the fan run-time to 30 seconds: </br>
 > -- Payload Data: `A5 03 22 00 1E`
+
+> The pump runs with the case fan: each run starts at the slowest speed, ramps to the set speed, and ramps back before it stops. A new speed or ramp applies from the next run and is kept through a restart. A value out of range, or a ramp that is not a whole number of 100 ms steps, gets a NACK and changes nothing. A unit without a pump answers `A5 15 00` (unknown command). For example, 75% speed (the default): `A5 03 5E 02 EE`; a 5 second ramp: `A5 03 5F 13 88`
 
 ### Temperature/Humidity Downlinks
 

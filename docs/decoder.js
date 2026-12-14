@@ -370,6 +370,8 @@ function js_decoder(msg) {
     const ENLINK_RADON_READ_INTERVAL = 0x5B;
     const ENLINK_SR_CO2_SEND_UNFILTERED = 0x5C;
     const ENLINK_SR_CO2_READ_MODE = 0x5D;
+    const ENLINK_SET_PUMP_SPEED = 0x5E;
+    const ENLINK_SET_PUMP_RAMP = 0x5F;
 
     const ENLINK_REBOOT = 0xff;
 
@@ -1782,6 +1784,10 @@ function js_decoder(msg) {
             obj.command = "Set CO2 radio packet";
         } else if (data[2] == ENLINK_SR_CO2_READ_MODE) {
             obj.command = "Set CO2 read mode";
+        } else if (data[2] == ENLINK_SET_PUMP_SPEED) {
+            obj.command = "Set Pump Speed";
+        } else if (data[2] == ENLINK_SET_PUMP_RAMP) {
+            obj.command = "Set Pump Ramp";
 
         } else if (data[2] == ENLINK_REBOOT) {
             obj.command = "Reboot";

@@ -449,6 +449,8 @@ var stdResponseCommands = [
     [0x5B, "Set Radon sensor read interval"],
     [0x5C, "Set CO2 radio packet"],
     [0x5D, "Set CO2 read mode"],
+    [0x5E, "Set Pump Speed"],
+    [0x5F, "Set Pump Ramp"],
     [0xFF, "Reboot"]
 ];
 var stdResponseCommandByType = {};
