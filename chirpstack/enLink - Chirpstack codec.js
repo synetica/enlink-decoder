@@ -15,6 +15,7 @@ const SYSID_FW_VER = 0x00;
 const SENSID_SPS30 = 0x1C;
 const SENSID_PIERA = 0x22;
 const SENSID_PLUGIN_GAS = 0x1E;
+const SENSID_GAS_MUX = 0x1F;      // Air/Air-X G+ gas module serial (firmware v7.30)
 const SENSID_FGS = 0x24;
 const SENSID_RADON = 0x2D;
 
@@ -488,6 +489,12 @@ function decodeTelemetry(data) {
         return S32((bytes[index + 1] << 24) | (bytes[index + 2] << 16) | (bytes[index + 3] << 8) | (bytes[index + 4]));
     }
     
+    // Short gas name from the gas type byte, as the simple gas fields use it (CO_ppb)
+    function GasShortName(gas_type) {
+        var names = ["HCHO", "TVOC", "CO", "Cl2", "H2", "H2S", "HCl", "HCN", "HF", "NH3", "NO2", "O2", "O3", "SO2", "HBr", "Br2", "F2", "PH3", "AsH3", "SiH4", "GeH4", "B2H6", "BF3", "WF6", "SiF4", "XeF2", "TiF4", "Odour", "IAQ", "AQI", "NMHC", "SOx", "NOx", "NO", "C4H8", "C3H8O2", "CH4S", "C8H8", "C4H10", "C4H6", "C6H14", "C2H4O", "C3H9N", "C2H7N", "C2H6O", "CS2", "C2H6S", "C2H6S2", "C2H4", "CH3OH", "C6H6", "C8H10", "C7H8", "CH3COOH", "ClO2", "H2O2", "N2H4", "C2H8N2", "C2HCl3", "CHCl3", "C2H3Cl3", "H2Se"];
+        return names[gas_type - 0x17] || "unknown_gas";
+    }
+
     // Return gas name from gas type byte
     function GetGasName(gas_type) {
         switch (gas_type) {
@@ -680,18 +687,28 @@ function decodeTelemetry(data) {
         switch (data[i]) {
             // Parse enLink message for telemetry data
             case ENLINK_SYS_INFO:
+                // One item each: 00 00 major minor (firmware version), 00 1E s0..s4 (a plug-in gas module's
+                // serial) or 00 1F socket gas_type s0..s4 (an Air/Air-X G+ gas module, firmware v7.30)
                 if (data[i + 1] === SYSID_FW_VER) {
                     //obj.ver_major = data[i + 2];
                     //obj.ver_minor = data[i + 3];
                     obj.fw_version = data[i + 2] + "." + ('0' + data[i + 3]).slice(-2);
                     i += 3;
-                }
-                if (data[i] === ENLINK_SYS_INFO) {
-                    if (data[i + 1] === SENSID_PLUGIN_GAS) {
-                        // Serial is in hex
-                        obj.gas_serial = hex(data[i + 2]) + hex(data[i + 3]) + hex(data[i + 4]) + hex(data[i + 5]) + hex(data[i + 6]);
-                        i += 6;
+                } else if (data[i + 1] === SENSID_PLUGIN_GAS) {
+                    // Serial is in hex
+                    obj.gas_serial = hex(data[i + 2]) + hex(data[i + 3]) + hex(data[i + 4]) + hex(data[i + 5]) + hex(data[i + 6]);
+                    i += 6;
+                } else if (data[i + 1] === SENSID_GAS_MUX) {
+                    // Named by its gas, as the readings are (CO_serial beside CO_ppb); the socket is not shown
+                    var mux_serial = hex(data[i + 4]) + hex(data[i + 5]) + hex(data[i + 6]) + hex(data[i + 7]) + hex(data[i + 8]);
+                    if (show_array == 1) {
+                        if (!obj.gas_serials) obj.gas_serials = [];
+                        obj.gas_serials.push([data[i + 3], GetGasName(data[i + 3]), mux_serial]);
                     }
+                    if (show_simple == 1) {
+                        obj[GasShortName(data[i + 3]) + "_serial"] = mux_serial;
+                    }
+                    i += 8;
                 }
                 break;
             case ENLINK_TEMP: // Temperature

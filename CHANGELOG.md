@@ -1,5 +1,9 @@
 # Change Log
 
+## 2026 December Updates (firmware 7.30)
+
+- Firmware 7.30. Decoders: the Air and Air-X `G+` send each gas module's serial as System Information `00 1F <socket> <gas type> <5 serial bytes>`, decoded as the gas name plus `_serial` (e.g. `CO_serial: "0000200637"`, beside `CO_ppb`); the Node-RED codec, with `show_array`, also gives `gas_serials` as `[gas type, gas name, serial]`. Older decoders misread an uplink carrying `00 1F`, so update the decoder before the firmware. The System Information case now reads one record at a time by its ID. README: the `0x1F` record, and `0x1E` is named Plug-In Gas Serial.
+
 ## 2026 December Updates
 
 - 9 Dec. Updated firmware up to 7.29.

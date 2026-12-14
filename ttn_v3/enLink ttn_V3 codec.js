@@ -23,6 +23,7 @@ function decodeUplink(input) {
  const SENSID_SPS30 = 0x1C;
  const SENSID_PIERA = 0x22;
  const SENSID_PLUGIN_GAS = 0x1E;
+ const SENSID_GAS_MUX = 0x1F;      // Air/Air-X G+ gas module serial (firmware v7.30)
  const SENSID_FGS = 0x24;
  const SENSID_RADON = 0x2D;
 
@@ -325,16 +326,19 @@ function decodeUplink(input) {
   for (i=0; i < d.length; i++) {
    switch (d[i]) {
     case ENL_SYS_INFO:
+      // One item each: 00 00 major minor, 00 1E s0..s4 (plug-in gas serial) or
+      // 00 1F socket gas_type s0..s4 (Air/Air-X G+ gas module serial, firmware v7.30)
       if (d[i + 1] === SYSID_FW_VER) {
         o.ver_major = d[i + 2];
         o.ver_minor = d[i + 3];
         i += 3;
-      }
-      if (d[i] === ENL_SYS_INFO) {
-        if (d[i + 1] === SENSID_PLUGIN_GAS) {
-          o.gas_serial = hex(d[i + 2]) + hex(d[i + 3]) + hex(d[i + 4]) + hex(d[i + 5]) + hex(d[i + 6]);
-          i += 6;
-        }
+      } else if (d[i + 1] === SENSID_PLUGIN_GAS) {
+        o.gas_serial = hex(d[i + 2]) + hex(d[i + 3]) + hex(d[i + 4]) + hex(d[i + 5]) + hex(d[i + 6]);
+        i += 6;
+      } else if (d[i + 1] === SENSID_GAS_MUX) {
+        // Named by its gas (CO_serial); the socket is not shown
+        o[(GAS_NAMES[d[i + 3] - 0x17] || "unknown_gas") + "_serial"] = hex(d[i + 4]) + hex(d[i + 5]) + hex(d[i + 6]) + hex(d[i + 7]) + hex(d[i + 8]);
+        i += 8;
       }
       break;
     case ENL_TEMP:

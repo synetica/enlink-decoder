@@ -13,6 +13,7 @@
 var ENLINK_SYS_INFO = 0x00;
 var SYSID_FW_VER = 0x00;
 var SENSID_PLUGIN_GAS = 0x1E;
+var SENSID_GAS_MUX = 0x1F;      // Air/Air-X G+ gas module serial (firmware v7.30)
 
 // Complex telemetry records not represented by telemetryFields
 var ENLINK_TEMP = 0x01;                                  // S16  -3276.8 C -> 3276.7 C (-10..80) [Divide word by 10]
@@ -613,18 +614,23 @@ function decodeTelemetry(data) {
         switch (data[i]) {
             // Parse enLink message for telemetry data
             case ENLINK_SYS_INFO:
+                // One item each: 00 00 major minor (firmware version), 00 1E s0..s4 (a plug-in gas module's
+                // serial) or 00 1F socket gas_type s0..s4 (an Air/Air-X G+ gas module, firmware v7.30)
                 if (data[i + 1] === SYSID_FW_VER) {
                     //obj.ver_major = data[i + 2];
                     //obj.ver_minor = data[i + 3];
                     obj.fw_version = data[i + 2] + "." + ('0' + data[i + 3]).slice(-2);
                     i += 3;
-                }
-                if (data[i] === ENLINK_SYS_INFO) {
-                    if (data[i + 1] === SENSID_PLUGIN_GAS) {
-                        // Serial is in hex
-                        obj.gas_serial = hex(data[i + 2]) + hex(data[i + 3]) + hex(data[i + 4]) + hex(data[i + 5]) + hex(data[i + 6]);
-                        i += 6;
-                    }
+                } else if (data[i + 1] === SENSID_PLUGIN_GAS) {
+                    // Serial is in hex
+                    obj.gas_serial = hex(data[i + 2]) + hex(data[i + 3]) + hex(data[i + 4]) + hex(data[i + 5]) + hex(data[i + 6]);
+                    i += 6;
+                } else if (data[i + 1] === SENSID_GAS_MUX) {
+                    // Named by its gas, as the readings are (CO_serial beside CO_ppb); the socket is not shown
+                    var mux_serial = hex(data[i + 4]) + hex(data[i + 5]) + hex(data[i + 6]) + hex(data[i + 7]) + hex(data[i + 8]);
+                    var mux_gas = gasFieldByType[data[i + 3]];
+                    obj[(mux_gas ? mux_gas[1] : "unknown_gas") + "_serial"] = mux_serial;
+                    i += 8;
                 }
                 break;
             case ENLINK_TEMP: // Temperature

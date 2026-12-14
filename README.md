@@ -131,7 +131,7 @@ The firmware code is a concatenation of the base model plus the options.
 | | P+| `0x57`, `0x58`, `0x59`, `0x5A`,<br/>`0x5B`, `0x5C`, `0x5D`, `0x5E`,`0x5F`, `0x60` | Particles - [Particulate Sensor Downlinks](#airair-x-and-iaqoaq-particulate-sensor-downlinks) |
 | | O | `0x61`| Ozone (Discontinued after v7.10)|
 | | O3| `0x61`| Ozone (From v7.11)|
-| | G+| `0x61`, `0x66`| Up to 4 x Gas Sensors |
+| | G+| `0x61`, `0x66`| Up to 4 x Gas Sensors. From v7.30 each module's serial is sent as System Information [`0x1F`](#uplink-payload-type) |
 
 Link to: [Air / Air-X Downlinks](#fan-run-time-airair-x-downlinks)
 
@@ -355,7 +355,8 @@ Each **Data Type** can use 1 or more bytes to send the value according to the fo
 | Sys ID Hex&nbsp;Dec | Name| System Info Message| Example | Num Bytes |
 | :-----------------: | :------------------ | :-------- | :-------- | :-------: |
 | `0x00` 000| Firmware Version| `MAJOR` `MINOR` Sent in first payload after power up, or by [downlink request](#send-system-information-in-downlink) | `00`&nbsp;`00`&nbsp;`07`&nbsp;`16`</br>Version 7.22 | 2 + 2 |
-| `0x1E` 030| Plug-In Gas Version | This is available to devices (ZNP/IAQ/OAQ) with the `G` option of a single plug-in gas sensor. Sent in first payload after sensor is initialised, or by [downlink request](#send-system-information-in-downlink) | `00`&nbsp;`1E`&nbsp;`01`&nbsp;`02`&nbsp;`03`&nbsp;`04`&nbsp;`05`</br>Serial&nbsp;`0102030405` | 2 + 5 |
+| `0x1E` 030| Plug-In Gas Serial | This is available to devices (ZNP/IAQ/OAQ) with the `G` option of a single plug-in gas sensor. Sent in first payload after sensor is initialised, or by [downlink request](#send-system-information-in-downlink). Decoded as `gas_serial` | `00`&nbsp;`1E`&nbsp;`01`&nbsp;`02`&nbsp;`03`&nbsp;`04`&nbsp;`05`</br>Serial&nbsp;`0102030405` | 2 + 5 |
+| `0x1F` 031| Gas Module Serial | From v7.30, Air and Air-X with the `G+` option: one record per fitted gas module, `SOCKET` (1 to 4), `GAS TYPE` (as the [gas types](#gas-readings) of `0x61`/`0x66`) and the 5-byte serial (10 digits, zeros if the module did not give it). Sent once the modules have been found after power up, or by [downlink request](#send-system-information-in-downlink); a long message can carry them in more than one uplink. Decoded as the gas name plus `_serial`, e.g. `CO_serial` | `00`&nbsp;`1F`&nbsp;`01`&nbsp;`19`&nbsp;`00`&nbsp;`00`&nbsp;`20`&nbsp;`06`&nbsp;`37`</br>Socket&nbsp;1, CO, Serial&nbsp;`0000200637` | 2 + 7 |
 
 ### Sensor Details
 
