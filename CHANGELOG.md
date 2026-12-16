@@ -2,25 +2,25 @@
 
 ## 2026 December Updates
 
-- 9 Dec. Updated firmware up to 7.29. Decoders: the Piera fault codes `FE 22 01` to `05` (IAQ Plus, IAQ Plus ISO, IAQ Vape) are `fault_0x22_01` to `fault_0x22_05`, where they were `fault_x`. README: the IAQ Plus ISO, the RAQ options and the v7.27 and v7.29 changes.
+- 9 Dec. Updated firmware up to 7.29.
+- 9 Dec. Decoders: added the Piera fault codes `FE 22 01` to `05` (IAQ Plus, IAQ ISO, IAQ Vape), decoded as `fault_0x22_01` to `fault_0x22_05`.
+- 9 Dec. README: added the IAQ ISO, the RAQ options and the v7.27 and v7.29 changes.
+- 16 Dec. ChirpStack archived codecs: updated to firmware 7.29 (they stopped at 7.14 to 7.16). They now decode the firmware version at the start of the first uplink after power-up (`fw_version`), where the whole uplink gave an error, name the downlink replies as the general codec does, and decode the items added since 7.14. Existing output names are unchanged, so ChirpStack v4 measurements keep working, and they still run on ChirpStack v3.
+- 16 Dec. ChirpStack archived codecs: fixed the IAQ/OAQ downlink replies (every reply gave an exception) and Pulse counts of 2^31 or more (shown as negative).
 
 ## 2026 November Updates
 
-- 3 Nov. Decoders: the cleaning replies `0x52` and `0x53` are renamed `Trigger EPA/Ozone sensor cleaning` and `Trigger TVOC sensor cleaning`, so a NACK no longer reads as a clean; integrations matching the old names need the new ones.
-- 3 Nov. Decoders: a reply to a command the decoder does not know keeps its `ACK` or `NACK`, e.g. `Unknown command 0x5E`, where it read `Unexpected Command byte. Data: ...`.
+- 3 Nov. Decoders: a reply to a command the decoder does not know keeps its `ACK` or `NACK`, for firmware newer than the decoder.
 - 3 Nov. TTN v3 decoder: decodes the replies to downlink commands, as the other decoders do.
-- 3 Nov. Decoders: the reply to `0x5D` is named `Set CO2 read mode`; the Datacake compact and multi-device decoders also name `0x5B` and `0x5C`.
-- 4 Nov. Modbus decoding: the delete NACK names its item (not `Item:127`), an exception reply reads `Item:3 Exception:2` and the set-config NACK gives the failing field's error number; also in the archived ChirpStack Modbus codec.
+- 4 Nov. Modbus decoding: Fixed the NACK message when the item is out of range (1-32); also in the archived ChirpStack Modbus codec.
 - 4 Nov. README: corrected downlink examples and values: leak hysteresis, IAQ Plus/Vape message include, KPI `0x15`/`0x16`, and ZoneView `0x44`/`0x45` (the wrong way round).
-- 4 Nov. Decoders: the firmware version reply shows its minor number in two digits, `7.05`, where it showed `7.5`.
+- 4 Nov. Decoders: the firmware version reply now shows its minor number as two digits, `7.05`, where it previously showed `7.5`.
 - 4 Nov. Decoders: a change-of-state value (`0x15`) cut short at the end of an uplink gives an `error` and keeps the values before it, where the decoder threw an exception or read the missing bytes as zero.
-- 4 Nov. Online decoder page: removed a stray `<footer>` and `</main>` tag that doubled the footer padding.
-- 4 Nov. README: the downlinks that from firmware v7.27 refuse an out-of-range value with a NACK and leave the setting unchanged; `0x3F` above 2 gets `A5 15 3F`, where it got `A5 15 00`.
 - 6 Nov. README: the gas downlinks `0x2F` and `0x30` take `1` to `10` from firmware v7.27 (they took `1` to `60`).
 - 12 Nov. Decoders: a single-byte uplink (the Join Check zero byte, also sent from firmware v7.27 when there is nothing to report) is answered quietly by every decoder.
 - 13 Nov. ThingPark decoders: the firmware version uplink (from v7.20) decodes (`fw_version`); the replies `A5 06 00` and `A5 15 00` read `Device Firmware Version` and `Unknown command`, not `Command parse failure: 0`.
-- 13 Nov. ChirpStack README: from firmware v7.20 the archived codecs do not decode the first uplink after power-up, nor the next after `A5 01 00` (both start with the firmware version); the general ChirpStack codec does.
-- 23 Nov. README: the release is v7.27 (there was no v7.26 release); from v7.27 a sensor whose latest read failed is left out of the uplink.
+- 23 Nov. README: from v7.27 a sensor whose latest read failed is left out of the uplink.
+- 23 Nov. README: the release is v7.27 (there was no v7.26 release: it was for internal use only).
 
 ## 2026 October Updates
 

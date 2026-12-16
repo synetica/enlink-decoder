@@ -159,7 +159,7 @@ Link to: [Air / Air-X Downlinks](#fan-run-time-airair-x-downlinks)
 | | S | `0x50`, `0x51`, `0x52`| Sound |
 | | P+| `0x57`, `0x58`, `0x59`, `0x5A`,<br/>`0x5B`, `0x5C`, `0x5D`, `0x5E`, `0x5F`, `0x60`| Particles ([IAQ](https://synetica.net/enlink-iaq/)/[OAQ](https://synetica.net/enlink-oaq/)) </br> [Particulate Sensor Downlinks](#airair-x-and-iaqoaq-particulate-sensor-downlinks) |
 | | PP| `0x69`, `0x6A`, `0x6B`, `0x57`, `0x58`, `0x6C`, <br/>`0x5A`, `0x6D`, `0x6E`, `0x5B`, `0x5C`, `0x5D`, <br/>`0x6F`, `0x5F`, <br/>`0x3C`, `0x3D` | Particles ([IAQ Plus](https://synetica.net/enlink-iaq-plus/)) </br> [Particulate Sensor Downlinks](#iaq-plusvape-particulate-sensor-downlinks) </br> **Unit must be externally powered** </br></br> Compensated Temp/Humidity </br> [Fault codes](#piera-particulates---sensor-id-34-0x22) `0xFE` from v7.29 |
-| | PP ISO | As PP | IAQ Plus ISO (firmware code FW-AQ-VCPP-ISO, from v7.29): the IAQ Plus with the ISO-7100 particulate sensor. The uplink is the same as PP |
+| | PP ISO | As PP | IAQ ISO (firmware code FW-AQ-VCPP-ISO, from v7.29): the IAQ Plus with the ISO-7100 particulate sensor. The uplink is the same as PP |
 | | PV| `0x69`, `0x6A`, `0x6B`, `0x57`, `0x58`, `0x6C`, <br/>`0x5A`, `0x6D`, `0x6E`, `0x5B`, `0x5C`, `0x5D`, <br/>`0x6F`, `0x5F`, `0x70`, `0x71`, `0x72`, <br/>`0x3C`, `0x3D` | Particles, Smoke/Vape ([IAQ Vape](https://synetica.net/enlink-iaq-vape/)) - Includes [ATI](#ati---adaptive-transmission-interval) feature </br> [Particulate Sensor Downlinks](#iaq-plusvape-particulate-sensor-downlinks) </br> **Unit must be externally powered** </br></br> Compensated Temp/Humidity </br> [Fault codes](#piera-particulates---sensor-id-34-0x22) `0xFE` from v7.29 |
 
 ## enLink ZonePlus
@@ -343,7 +343,7 @@ Each **Data Type** can use 1 or more bytes to send the value according to the fo
 
 </br>
 
-> **A sensor that failed to read is left out.** From firmware v7.27 an uplink carries no value for a sensor whose latest read failed, where it carried zeros or the last good values: on the RAQ the temperature and humidity (`0x01`, `0x3B`), CO2 (`0x08`), gas (`0x61`, `0x66`), particulate (`0x57` to `0x60`) and TVOC (`0x36` to `0x3A`) values; the particulate (SPS30) and gas (EC Sense) values on the Zone family; the differential pressure and air flow (`0x2C`, `0x2D`) on the Status DP and DPT until a read works again; and the EPA and ozone values of a ZMOD4510 while it is disabled. From v7.29 the same goes for the radon values (`0x75` to `0x7C`), the Piera particle values on the IAQ Plus, IAQ Plus ISO and IAQ Vape (a failed count read leaves out the counts; a failed mass read, a start-up step that stops the cycle or a sensor still silent after its power cycle leaves out both), and an electrochemical gas module that reports in a unit other than ppm or ppb. A decoder simply finds those keys missing from that uplink.
+> **A sensor that failed to read is left out.** From firmware v7.27 an uplink carries no value for a sensor whose latest read failed, where it carried zeros or the last good values: on the RAQ the temperature and humidity (`0x01`, `0x3B`), CO2 (`0x08`), gas (`0x61`, `0x66`), particulate (`0x57` to `0x60`) and TVOC (`0x36` to `0x3A`) values; the particulate (SPS30) and gas (EC Sense) values on the Zone family; the differential pressure and air flow (`0x2C`, `0x2D`) on the Status DP and DPT until a read works again; and the EPA and ozone values of a ZMOD4510 while it is disabled. From v7.29 the same goes for the radon values (`0x75` to `0x7C`), the Piera particle values on the IAQ Plus, IAQ ISO and IAQ Vape (a failed count read leaves out the counts; a failed mass read, a start-up step that stops the cycle or a sensor still silent after its power cycle leaves out both), and an electrochemical gas module that reports in a unit other than ppm or ppb. A decoder simply finds those keys missing from that uplink.
 
 ## Uplink Payload 'Type'
 
@@ -721,7 +721,7 @@ All the values are a count of the occurence of each condition.
 
 #### Piera Particulates - Sensor ID: 34 `0x22`
 
-Available from v7.29 onwards. IAQ Plus, IAQ Plus ISO and IAQ Vape (options PP and PV).
+Available from v7.29 onwards. IAQ Plus, IAQ ISO and IAQ Vape (options PP and PV).
 
 > Example Payload Data: `FE 22 05 00 02`
 
@@ -1127,7 +1127,7 @@ The following are used in devices with CO<sub>2</sub> sensor
 | Set the Out-of-Bounds limits<br />**Only GSS model**      | 3       | `0x29`  | `10` to `5000` ppm (`0x000A` to `0x1388`)   |
 | Set initial auto-cal interval<br />**Only GSS model**     | 3       | `0x2A`  | `1` to `8760` hours (`0x0001` to `0x2238`)  |
 | Set CO2 radio packet to unfiltered (from v7.24)           | 2       | `0x5C`  | `0`/`1` (Filtered/Unfiltered)               |
-| Set CO2 read mode (from v7.25)<br />**Only Sunrise model on I2C** | 2 | `0x5D` | `0` - 32 samples, unfiltered (default); `1` - Legacy: 8 samples, filtered (from v7.27 any value other than `0` selects Legacy; v7.25 refuses a value above `1` with a NACK) |
+| Set CO2 read mode (from v7.25)<br />**Only Sunrise model on ZoneView, Zone2 and RAQ** | 2 | `0x5D` | `0` - 32 samples, unfiltered (default); `1` - Legacy: 8 samples, filtered (from v7.27 any value other than `0` selects Legacy; v7.25 refuses a value above `1` with a NACK) |
 
 | Example Setting                                                           | Message          |
 | :------------------------------------------------------------------------ | :--------------- |
