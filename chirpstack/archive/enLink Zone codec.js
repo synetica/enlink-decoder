@@ -1,9 +1,12 @@
 // Synetica enLink Zone / Zone 2 / Zone View Codec for Chirpstack v3 and v4
-// 29 Jun 2025 (FW Ver:7.15)
+// 16 Dec 2026 (FW Ver:7.29)
 // 24 Apr 2025 Includes Temperature fix
 // https://github.com/synetica/enlink-decoder
 
 /* Uplink Data */
+var ENLINK_SYS_INFO = 0x00;    // System Information. The next byte is its ID
+var SYSID_FW_VER = 0x00;       // ID of the firmware version
+
 // Standard
 var ENLINK_TEMP = 0x01;
 var ENLINK_RH = 0x02;
@@ -33,6 +36,9 @@ var ENLINK_MAX_TVOC = 0x38;
 var ENLINK_ETOH = 0x39;
 var ENLINK_TVOC_IAQ = 0x3A;
 
+// v7.25 Zone View Alert Status
+var ENLINK_ZV_ALERT_STATUS = 0x7D;        // U8 Alert Mode (0=None, 1=Quiet, 2=Warning, 3=Locked) + U8 Read Count (0=Not read, 1..255)
+
 // Optional KPI values that can be included in the message
 var ENLINK_CPU_TEMP_DEP = 0x40;
 var ENLINK_BATT_STATUS = 0x41;
@@ -58,6 +64,7 @@ var ENLINK_ACK = 0x06;
 var ENLINK_NACK = 0x15;
 
 // Downlink reply message values
+var ENLINK_SEND_SYS_INFO = 0x00;   // Firmware version request, A5 01 00
 var ENLINK_SET_ANT_GAIN = 0x01;
 var ENLINK_SET_PUBLIC = 0x02;
 var ENLINK_SET_APPEUI = 0x05;   // 8 bytes
@@ -110,8 +117,23 @@ var ENLINK_ZV_DISPLAY_COMF_ICON_STATUS = 0x49;
 var ENLINK_ZV_INT_LOGIC_LOW_THRESH = 0x4A;
 var ENLINK_ZV_INT_LOGIC_HIGH_THRESH = 0x4B;
 var ENLINK_ZV_HELP_SCN_ENABLE = 0x4C;
+var ENLINK_ZV_ALERT_SCN_ENABLE = 0x4D;
+var ENLINK_ZV_ALERT_SCN_SHOW = 0x4E;
+var ENLINK_ZV_BUTTONS_ENABLE = 0x4F;
 var ENLINK_ZV_SET_TEXT = 0xD0;
 var ENLINK_ZV_SET_TEXT_TO_DEFAULT = 0xD1;
+
+// TVOC sensor
+var ENLINK_Z44_TRIG_CLEAN = 0x53;
+// Human Presence Sensor
+var ENLINK_HS_SET_THRESH_P = 0x54;
+var ENLINK_HS_SET_HYST_P = 0x55;
+var ENLINK_HS_SET_INACTIVITY = 0x56;
+var ENLINK_HS_ZERO_C_AND_D = 0x57;
+var ENLINK_HS_RESET = 0x58;
+// Sunrise CO2 (I2C)
+var ENLINK_SR_CO2_SEND_UNFILTERED = 0x5C;
+var ENLINK_SR_CO2_READ_MODE = 0x5D;
 
 var ENLINK_REBOOT = 0xFF;
 
@@ -174,6 +196,31 @@ function t_fix_v7(t) {
     if (0x8000 & num)
         num = 655 + num;
     return num & 0xFFFF;
+}
+// Utility function
+function bytesToHex(bytes) {
+    var result = "";
+    for (var i = 0; i < bytes.length; i += 1) {
+        result += ('0' + (bytes[i]).toString(16).toUpperCase() + ' ').slice(-3);
+    }
+    return result.trim();
+}
+function hex(data) {
+    return ('0' + data.toString(16).toUpperCase()).slice(-2);
+}
+// Zone View: Return alert mode name from alert mode byte
+function GetZvAlertModeName(alert_mode) {
+    switch (alert_mode) {
+        case 0x00:
+            return "None";
+        case 0x01:
+            return "Quiet";
+        case 0x02:
+            return "Warning";
+        case 0x03:
+            return "Locked";
+    }
+    return "Unknown";
 }
 // --------------------------------------------------------------------------------------
 // Function to decode enLink Messages
@@ -267,6 +314,15 @@ function decodeTelemetry(data) {
                 i += 4;
                 break;
 
+            // Zone View Alert Status
+            case ENLINK_ZV_ALERT_STATUS:
+                // Byte 1 = Alert Mode, Byte 2 = Read Count
+                obj.alert_mode = data[i + 1];
+                obj.alert_mode_text = GetZvAlertModeName(data[i + 1]);
+                obj.alert_read_count = data[i + 2];
+                i += 2;
+                break;
+
             // < -------------------------------------------------------------------------------->
             // Optional KPIs
             case ENLINK_CPU_TEMP_DEP:    // Optional from April 2020
@@ -339,6 +395,15 @@ function decodeTelemetry(data) {
                 i += 4;
                 break;
 
+            case ENLINK_SYS_INFO:
+                // Firmware version, from v7.20: in the first uplink after power-up, and in the next data uplink after the downlink A5 01 00
+                if ((data[i + 1] === SYSID_FW_VER) && (i + 3 < data.length)) {
+                    obj.fw_version = data[i + 2] + "." + ('0' + data[i + 3]).slice(-2);
+                    i += 3;
+                    break;
+                }
+                // Any other System Information is not decoded: it falls through to the error below
+
             default: // something is wrong with data
                 obj.error = "Error at index " + i + "  Byte value " + data[i];
                 i = data.length;
@@ -363,8 +428,20 @@ function decodeStdResponse(data) {
                 } else {
                     obj.reply = "Reply parse failure";
                 }
+                if (i + 2 >= data.length) {
+                    obj.reply = "Error: Reply has no command byte. Data: " + bytesToHex(data);
+                    i = data.length;
+                    break;
+                }
 
-                if (data[i + 2] == ENLINK_SET_ANT_GAIN) {
+                if (data[i + 2] == ENLINK_SEND_SYS_INFO) {
+                    // Only the ACK carries the version: A5 06 00 <major> <minor>. A NACK with 0x00, A5 15 00, is the reply to an unknown command
+                    if (data[i + 1] == ENLINK_ACK && i + 4 < data.length) {
+                        obj.command = "Device Firmware Version: " + data[i + 3] + "." + (data[i + 4] < 10 ? "0" : "") + data[i + 4];
+                    } else {
+                        obj.command = "Unknown command";
+                    }
+                } else if (data[i + 2] == ENLINK_SET_ANT_GAIN) {
                     obj.command = "Set Antenna Gain";
                 } else if (data[i + 2] == ENLINK_SET_PUBLIC) {
                     obj.command = "Set Public";
@@ -453,15 +530,40 @@ function decodeStdResponse(data) {
                     obj.command = "Set Zone View internal logic high threshold";
                 } else if (data[i + 2] == ENLINK_ZV_HELP_SCN_ENABLE) {
                     obj.command = "Enable/Disable Zone View Help Screen";
+                } else if (data[i + 2] == ENLINK_ZV_ALERT_SCN_ENABLE) {
+                    obj.command = "Enable/Disable Zone View Alert Screen";
+                } else if (data[i + 2] == ENLINK_ZV_ALERT_SCN_SHOW) {
+                    obj.command = "Show Zone View Alert Screen";
+                } else if (data[i + 2] == ENLINK_ZV_BUTTONS_ENABLE) {
+                    obj.command = "Enable/Disable Zone View Buttons";
                 } else if (data[i + 2] == ENLINK_ZV_SET_TEXT) {
                     obj.command = "Set Zone View text string";
                 } else if (data[i + 2] == ENLINK_ZV_SET_TEXT_TO_DEFAULT) {
                     obj.command = "Set Zone View text string to factory default";
 
+                } else if (data[i + 2] == ENLINK_Z44_TRIG_CLEAN) {
+                    obj.command = "Trigger TVOC sensor cleaning";
+
+                } else if (data[i + 2] == ENLINK_HS_SET_THRESH_P) {
+                    obj.command = "Set threshold on human presence sensor";
+                } else if (data[i + 2] == ENLINK_HS_SET_HYST_P) {
+                    obj.command = "Set hysteresis on human presence sensor";
+                } else if (data[i + 2] == ENLINK_HS_SET_INACTIVITY) {
+                    obj.command = "Set inactivity on human presence sensor";
+                } else if (data[i + 2] == ENLINK_HS_ZERO_C_AND_D) {
+                    obj.command = "Counters and detection time set to zero on human presence sensor";
+                } else if (data[i + 2] == ENLINK_HS_RESET) {
+                    obj.command = "Human presence sensor reset";
+
+                } else if (data[i + 2] == ENLINK_SR_CO2_SEND_UNFILTERED) {
+                    obj.command = "Set CO2 radio packet";
+                } else if (data[i + 2] == ENLINK_SR_CO2_READ_MODE) {
+                    obj.command = "Set CO2 read mode";
+
                 } else if (data[i + 2] == ENLINK_REBOOT) {
                     obj.command = "Reboot";
                 } else {
-                    obj.command = "Command parse failure: " + data[i + 2];
+                    obj.command = "Unknown command 0x" + hex(data[i + 2]);
                 }
 
                 i = data.length;

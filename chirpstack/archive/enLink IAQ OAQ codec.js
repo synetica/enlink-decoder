@@ -1,5 +1,5 @@
 // Synetica Indoor and Outdoor Air Quality (IAQ/OAQ) Codec for Chirpstack v3 and v4
-// 20 Aug 2025 (FW Ver:7.16)
+// 16 Dec 2026 (FW Ver:7.29)
 // 24 Apr 2025 Includes Temperature fix
 // https://github.com/synetica/enlink-decoder
 
@@ -9,6 +9,17 @@ var show_array = 1;		// zero or 1
 var show_simple = 1;
 
 // Uplink Data
+// System Information
+var ENLINK_SYS_INFO = 0x00;    // System Information. The next byte is its ID
+var SYSID_FW_VER = 0x00;       // ID of the firmware version
+var SENSID_PLUGIN_GAS = 0x1E;  // ID of the plug-in gas sensor serial
+
+// Sensor IDs in fault messages
+var SENSID_SPS30 = 0x1C;
+var SENSID_PIERA = 0x22;
+var SENSID_FGS = 0x24;
+var SENSID_RADON = 0x2D;
+
 // Standard
 var ENLINK_TEMP = 0x01;
 var ENLINK_RH = 0x02;
@@ -156,6 +167,16 @@ var ENLINK_DE_EVENT = 0x70;
 var ENLINK_DE_SMOKE = 0x71;
 var ENLINK_DE_VAPE = 0x72;
 
+// R (Radon, v7.20)
+var ENLINK_RAD_UPTIME = 0x75;             // U32 Uptime of sensor in seconds
+var ENLINK_RAD_UPTIME_AVG = 0x76;         // U16 Average Radon in Bq/m3 since powered up
+var ENLINK_RAD_6HR_AVG = 0x77;            // U16 Last 6hr average Radon in Bq/m3
+var ENLINK_RAD_12HR_AVG = 0x78;           // U16 Last 12hr
+var ENLINK_RAD_24HR_AVG = 0x79;           // U16
+var ENLINK_RAD_48HR_AVG = 0x7A;           // U16
+var ENLINK_RAD_72HR_AVG = 0x7B;           // U16
+var ENLINK_RAD_96HR_AVG = 0x7C;           // U16
+
 // Optional KPI values that can be included in the message
 var ENLINK_CPU_TEMP_DEP = 0x40;
 var ENLINK_BATT_STATUS = 0x41;
@@ -182,6 +203,7 @@ var ENLINK_ACK = 0x06;
 var ENLINK_NACK = 0x15;
 
 // Downlink reply message values
+var ENLINK_SEND_SYS_INFO = 0x00;   // Firmware version request, A5 01 00
 var ENLINK_SET_ANT_GAIN = 0x01;
 var ENLINK_SET_PUBLIC = 0x02;
 var ENLINK_SET_APPEUI = 0x05;   // 8 bytes
@@ -205,6 +227,9 @@ var ENLINK_SET_KPI_INCLUDES_INDEX = 0x16;
 // Lux Sensor
 var ENLINK_SET_LUX_SCALE = 0x20;
 var ENLINK_SET_LUX_OFFSET = 0x21;
+// Fan run times
+var ENLINK_SET_CASE_FAN_RUN_TIME = 0x22;
+var ENLINK_SET_HPM_FAN_RUN_TIME = 0x23;
 // CO2 Sensors
 var ENLINK_SET_CO2_CALIB_ENABLE = 0x24;
 var ENLINK_SET_CO2_TARGET_PPM = 0x25;
@@ -227,19 +252,61 @@ var ENLINK_SET_GAS_AGG_METHOD = 0x31;
 var ENLINK_SET_GAS_EMA_FACTOR = 0x32;
 var ENLINK_SET_GAS_TRIM_PPB = 0x33;
 var ENLINK_SET_GAS_TRIM_UGM3 = 0x34;
+// Leak Sensor options
+var ENLINK_LEAK_ALARM_MODE = 0x35;
+var ENLINK_LEAK_UPPER_ALARM = 0x36;
+var ENLINK_LEAK_UPPER_HYST = 0x37;
+var ENLINK_LEAK_LOWER_ALARM = 0x38;
+var ENLINK_LEAK_LOWER_HYST = 0x39;
+var ENLINK_LEAK_SAMPLE_TIME_S = 0x3A;
+var ENLINK_LEAK_TEST_DURATION = 0x3B;
 // Radio packet includes for VOC and Particulate sensors
 var ENLINK_BME680_PKT_INC = 0x3C;
 var ENLINK_SPS30_PKT_INC = 0x3D;
 var ENLINK_PIERA_PKT_INC = 0x3E;
+// Diff Press/ Air Flow Settings
+var ENLINK_DP_PKT_INC = 0x3F;
+var ENLINK_DP_AUTO_ZERO = 0x40;
+var ENLINK_DP_SET_DELTA = 0x41;
 
 var ENLINK_ZMOD4410_PKT_INC = 0x42;
+// Options for the Zone View e-paper
+var ENLINK_ZV_SCN_REFRESH_INT = 0x43;
+var ENLINK_ZV_DISPLAY_TOPLINE = 0x44;
+var ENLINK_ZV_DISPLAY_TEMP_UNITS = 0x45;
+var ENLINK_ZV_DISPLAY_COMF_ICON_TYPE = 0x46;
+var ENLINK_ZV_DISPLAY_COMF_LOCN = 0x47;
+var ENLINK_ZV_COMF_LOGIC = 0x48;
+var ENLINK_ZV_DISPLAY_COMF_ICON_STATUS = 0x49;
+var ENLINK_ZV_INT_LOGIC_LOW_THRESH = 0x4A;
+var ENLINK_ZV_INT_LOGIC_HIGH_THRESH = 0x4B;
+var ENLINK_ZV_HELP_SCN_ENABLE = 0x4C;
+var ENLINK_ZV_ALERT_SCN_ENABLE = 0x4D;
+var ENLINK_ZV_ALERT_SCN_SHOW = 0x4E;
+var ENLINK_ZV_BUTTONS_ENABLE = 0x4F;
+var ENLINK_ZV_SET_TEXT = 0xD0;
+var ENLINK_ZV_SET_TEXT_TO_DEFAULT = 0xD1;
+
 var ENLINK_ENABLE_Z45 = 0x50;
 var ENLINK_HUMIDITY_TX_RES = 0x51;
 var ENLINK_Z45_TRIG_CLEAN = 0x52;
 var ENLINK_Z44_TRIG_CLEAN = 0x53;
+// Human Presence Sensor
+var ENLINK_HS_SET_THRESH_P = 0x54;
+var ENLINK_HS_SET_HYST_P = 0x55;
+var ENLINK_HS_SET_INACTIVITY = 0x56;
+var ENLINK_HS_ZERO_C_AND_D = 0x57;
+var ENLINK_HS_RESET = 0x58;
 
 // MPS Sensor
 var ENLINK_MPS_RESET_COUNTERS = 0x59;
+
+// Radon Sensor
+var ENLINK_RADON_RESET = 0x5A;
+var ENLINK_RADON_READ_INTERVAL = 0x5B;
+// Sunrise CO2 Sensor
+var ENLINK_SR_CO2_SEND_UNFILTERED = 0x5C;
+var ENLINK_SR_CO2_READ_MODE = 0x5D;
 
 var ENLINK_REBOOT = 0xFF;
 
@@ -250,6 +317,9 @@ function bytesToHex(bytes) {
         result += ('0' + (bytes[i]).toString(16).toUpperCase() + ' ').slice(-3);
     }
     return result.trim();
+}
+function hex(data) {
+    return ('0' + data.toString(16).toUpperCase()).slice(-2);
 }
 
 // --------------------------------------------------------------------------------------
@@ -1167,6 +1237,40 @@ function decodeTelemetry(data) {
                 i += 2;
                 break;
 
+            // R (Radon Sensor)
+            case ENLINK_RAD_UPTIME:
+                obj.rad_uptime_s = u32_1(data, i);
+                i += 4;
+                break;
+            case ENLINK_RAD_UPTIME_AVG:
+                obj.rad_ut_avg = u16_1(data, i);
+                i += 2;
+                break;
+            case ENLINK_RAD_6HR_AVG:
+                obj.rad_6h_avg = u16_1(data, i);
+                i += 2;
+                break;
+            case ENLINK_RAD_12HR_AVG:
+                obj.rad_12h_avg = u16_1(data, i);
+                i += 2;
+                break;
+            case ENLINK_RAD_24HR_AVG:
+                obj.rad_24h_avg = u16_1(data, i);
+                i += 2;
+                break;
+            case ENLINK_RAD_48HR_AVG:
+                obj.rad_48h_avg = u16_1(data, i);
+                i += 2;
+                break;
+            case ENLINK_RAD_72HR_AVG:
+                obj.rad_72h_avg = u16_1(data, i);
+                i += 2;
+                break;
+            case ENLINK_RAD_96HR_AVG:
+                obj.rad_96h_avg = u16_1(data, i);
+                i += 2;
+                break;
+
             // < -------------------------------------------------------------------------------->
             // Optional KPIs
             case ENLINK_CPU_TEMP_DEP:    // Optional from April 2020
@@ -1236,8 +1340,105 @@ function decodeTelemetry(data) {
                 } else {
                     obj.fault = [[sensor_id, fault_code, count_val]];
                 }
+                // Check for known values
+                if (sensor_id == SENSID_SPS30) {
+                    // SPS30 0x1C/28
+                    if (fault_code == 1) {
+                        obj.fault_0x1C_01 = "SPS30 Fan Speed Error: " + count_val;
+                    } else if (fault_code == 2) {
+                        obj.fault_0x1C_02 = "SPS30 Laser Failure: " + count_val;
+                    } else if (fault_code == 3) {
+                        obj.fault_0x1C_03 = "SPS30 Fan Failure: " + count_val;
+                    } else {
+                        obj.fault_0x1C_x = "SPS30 General Error. Fault Code: " + fault_code + " Count: " + count_val;
+                    }
+                } else if (sensor_id == SENSID_FGS) {
+                    // Flammable Gas 0x24/36
+                    if (fault_code == 0x01) {
+                        obj.fault_0x24_01 = "FGS CRC Error: " + count_val;
+                    } else if (fault_code == 0x02) {
+                        obj.fault_0x24_02 = "FGS Bad Parameter: " + count_val;
+                    } else if (fault_code == 0x05) {
+                        obj.fault_0x24_05 = "FGS Unknown Cmd: " + count_val;
+                    } else if (fault_code == 0x07) {
+                        obj.fault_0x24_07 = "FGS Incomplete Cmd: " + count_val;
+                    } else if (fault_code == 0x21) {
+                        obj.fault_0x24_21 = "FGS VDD Out of Range: " + count_val;
+                    } else if (fault_code == 0x22) {
+                        obj.fault_0x24_22 = "FGS VREF Out of Range: " + count_val;
+                    } else if (fault_code == 0x23) {
+                        obj.fault_0x24_23 = "FGS Env. Sensor Out of Range: " + count_val;
+                    } else if (fault_code == 0x24) {
+                        obj.fault_0x24_24 = "FGS Env. Sensor Failed: " + count_val;
+                    } else if (fault_code == 0x25) {
+                        obj.fault_0x24_25 = "FGS Microcontroller Error: " + count_val;
+                    } else if (fault_code == 0x30) {
+                        obj.fault_0x24_30 = "FGS Sensor Read Negative: " + count_val;
+                    } else if (fault_code == 0x31) {
+                        obj.fault_0x24_31 = "FGS Condensation Detected: " + count_val;
+                    } else if (fault_code == 0x32) {
+                        obj.fault_0x24_32 = "FGS Sensor Error: " + count_val;
+                    } else if (fault_code == 0x33) {
+                        obj.fault_0x24_33 = "FGS Gas detected during startup: " + count_val;
+                    } else if (fault_code == 0x34) {
+                        obj.fault_0x24_34 = "FGS Slow Gas accumulation detected: " + count_val;
+                    } else if (fault_code == 0x35) {
+                        obj.fault_0x24_35 = "FGS Breath/Humidity Surge: " + count_val;
+                    } else if (fault_code == 0xF9) {
+                        obj.fault_0x24_F9 = "FGS Reply Timeout: " + count_val;
+                    } else if (fault_code == 0xFA) {
+                        obj.fault_0x24_FA = "FGS Incomplete reply: " + count_val;
+                    } else if (fault_code == 0xFB) {
+                        obj.fault_0x24_FB = "FGS CRC Error on reply: " + count_val;
+                    } else if (fault_code == 0xFC) {
+                        obj.fault_0x24_FC = "FGS Sensor restart: " + count_val;
+                    } else if (fault_code == 0xFF) {
+                        obj.fault_0x24_FF = "FGS Unknown Status: " + count_val;
+                    } else {
+                        obj.fault_0x24_x = "FGS General Error. Fault Code: " + fault_code + " Count: " + count_val;
+                    }
+                } else if (sensor_id == SENSID_RADON) {
+                    // Radon Gas - 0x2D/45
+                    if (fault_code == 0x01) {
+                        obj.fault_0x2D_01 = "Radon Restarts: " + count_val;
+                    } else {
+                        obj.fault_0x2D_x = "Radon General Error. Fault Code: " + fault_code + " Count: " + count_val;
+                    }
+                } else if (sensor_id == SENSID_PIERA) {
+                    // Piera particulates - 0x22/34 (v7.29)
+                    if (fault_code == 0x01) {
+                        obj.fault_0x22_01 = "Piera Particle Count Read Fail: " + count_val;
+                    } else if (fault_code == 0x02) {
+                        obj.fault_0x22_02 = "Piera Particle Mass Read Fail: " + count_val;
+                    } else if (fault_code == 0x03) {
+                        obj.fault_0x22_03 = "Piera Setup Fail: " + count_val;
+                    } else if (fault_code == 0x04) {
+                        obj.fault_0x22_04 = "Piera Command Fail: " + count_val;
+                    } else if (fault_code == 0x05) {
+                        obj.fault_0x22_05 = "Piera Power Cycles: " + count_val;
+                    } else {
+                        obj.fault_0x22_x = "Piera General Error. Fault Code: " + fault_code + " Count: " + count_val;
+                    }
+                } else {
+                    obj.fault_x = "Unknown Sensor ID: " + sensor_id + " Fault Code: " + fault_code + " Count: " + count_val;
+                }
                 i += 4;
                 break;
+
+            case ENLINK_SYS_INFO:
+                // Firmware version, from v7.20: in the first uplink after power-up, and in the next data uplink after the downlink A5 01 00
+                if ((data[i + 1] === SYSID_FW_VER) && (i + 3 < data.length)) {
+                    obj.fw_version = data[i + 2] + "." + ('0' + data[i + 3]).slice(-2);
+                    i += 3;
+                    break;
+                }
+                // Serial number of the plug-in gas sensor (G option), after the firmware version
+                if ((data[i + 1] === SENSID_PLUGIN_GAS) && (i + 6 < data.length)) {
+                    obj.gas_serial = hex(data[i + 2]) + hex(data[i + 3]) + hex(data[i + 4]) + hex(data[i + 5]) + hex(data[i + 6]);
+                    i += 6;
+                    break;
+                }
+                // Any other System Information is not decoded: it falls through to the error below
 
             default: // something is wrong with data
                 obj.error = "Data Error at byte index " + i + "  Data: " + bytesToHex(data);
@@ -1251,10 +1452,6 @@ function decodeTelemetry(data) {
 // Function to decode enLink response to downlink message
 function decodeStdResponse(data) {
     var obj = {};
-    if (data.length != 3) {
-        obj.reply = "Error: Reply is not 3 bytes long. Data: " + bytesToHex(data);
-        return obj;
-    }
     if (data[0] != ENLINK_HEADER) {
         obj.reply = "Error: First byte is not 0xA5. Data: " + bytesToHex(data);
         return obj;
@@ -1269,7 +1466,14 @@ function decodeStdResponse(data) {
         return obj;
     }
 
-    if (data[2] == ENLINK_SET_ANTENNA_GAIN) {
+    if (data[2] == ENLINK_SEND_SYS_INFO) {
+        // Only the ACK carries the version: A5 06 00 <major> <minor>. A NACK with 0x00, A5 15 00, is the reply to an unknown command
+        if (data[1] == ENLINK_ACK && data.length >= 5) {
+            obj.command = "Device Firmware Version: " + data[3] + "." + (data[4] < 10 ? "0" : "") + data[4];
+        } else {
+            obj.command = "Unknown command";
+        }
+    } else if (data[2] == ENLINK_SET_ANT_GAIN) {
         obj.command = "Set Antenna Gain";
     } else if (data[2] == ENLINK_SET_PUBLIC) {
         obj.command = "Set Public";
@@ -1411,6 +1615,12 @@ function decodeStdResponse(data) {
         obj.command = "Set Zone View internal logic high threshold";
     } else if (data[2] == ENLINK_ZV_HELP_SCN_ENABLE) {
         obj.command = "Enable/Disable Zone View Help Screen";
+    } else if (data[2] == ENLINK_ZV_ALERT_SCN_ENABLE) {
+        obj.command = "Enable/Disable Zone View Alert Screen";
+    } else if (data[2] == ENLINK_ZV_ALERT_SCN_SHOW) {
+        obj.command = "Show Zone View Alert Screen";
+    } else if (data[2] == ENLINK_ZV_BUTTONS_ENABLE) {
+        obj.command = "Enable/Disable Zone View Buttons";
     } else if (data[2] == ENLINK_ZV_SET_TEXT) {
         obj.command = "Set Zone View text string";
     } else if (data[2] == ENLINK_ZV_SET_TEXT_TO_DEFAULT) {
@@ -1421,9 +1631,9 @@ function decodeStdResponse(data) {
     } else if (data[2] == ENLINK_HUMIDITY_TX_RES) {
         obj.command = "Humidity data resolution changed";
     } else if (data[2] == ENLINK_Z45_TRIG_CLEAN) {
-        obj.command = "EPA/Ozone Sensor Cleaning Triggered";
+        obj.command = "Trigger EPA/Ozone sensor cleaning";
     } else if (data[2] == ENLINK_Z44_TRIG_CLEAN) {
-        obj.command = "Cleaning triggered on TVOC Sensor";
+        obj.command = "Trigger TVOC sensor cleaning";
     } else if (data[2] == ENLINK_HS_SET_THRESH_P) {
         obj.command = "Set threshold on human presence sensor";
     } else if (data[2] == ENLINK_HS_SET_HYST_P) {
@@ -1435,12 +1645,23 @@ function decodeStdResponse(data) {
     } else if (data[2] == ENLINK_HS_RESET) {
         obj.command = "Human presence sensor reset";
     } else if (data[2] == ENLINK_MPS_RESET_COUNTERS) {
-        obj.command = "MPS Sensor fault counters reset to zero";
+        obj.command = "FGS fault counters reset to zero";
+    } else if (data[2] == ENLINK_RADON_RESET) {
+        obj.command = "Radon sensor reset";
+    } else if (data[2] == ENLINK_RADON_READ_INTERVAL) {
+        obj.command = "Set Radon sensor read interval";
+    } else if (data[2] == ENLINK_SR_CO2_SEND_UNFILTERED) {
+        obj.command = "Set CO2 radio packet";
+    } else if (data[2] == ENLINK_SR_CO2_READ_MODE) {
+        obj.command = "Set CO2 read mode";
 
     } else if (data[2] == ENLINK_REBOOT) {
         obj.command = "Reboot";
+    } else if (data.length > 2) {
+        // A command this decoder does not know: keep the ACK/NACK and show the code
+        obj.command = "Unknown command 0x" + hex(data[2]);
     } else {
-        obj.reply = "Unexpected Command byte. Data: " + bytesToHex(data);
+        obj.reply = "Error: Reply has no command byte. Data: " + bytesToHex(data);
     }
     return obj;
 }

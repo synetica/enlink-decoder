@@ -1,8 +1,12 @@
 // Synetica Air/Air-X Codec for Chirpstack v3 and v4
-// 29 May 2025 (FW Ver:7.14)
+// 16 Dec 2026 (FW Ver:7.29)
 // https://github.com/synetica/enlink-decoder
 
 // Uplink Data
+// System Information
+var ENLINK_SYS_INFO = 0x00;    // System Information. The next byte is its ID
+var SYSID_FW_VER = 0x00;       // ID of the firmware version
+
 // Standard
 var ENLINK_TEMP = 0x01;
 var ENLINK_RH = 0x02;
@@ -52,6 +56,10 @@ var ENLINK_PM_TPS = 0x60;
 // O, G and G+
 var ENLINK_GAS_PPB = 0x61;  // O, G and G+
 var ENLINK_GAS_UGM3 = 0x66; // G and G+ only
+
+// D (EPA Ozone sensor)
+var ENLINK_FAST_AQI = 0x67;   // U16  AQI (1 min calculation)
+var ENLINK_EPA_AQI = 0x68;    // U16  EPA AQI (8hr or 1hr, whichever is worst)
 
 // Gas Type Byte
 var GAS_HCHO = 0x17;
@@ -137,6 +145,12 @@ var ENLINK_CPU_TEMP = 0x4E;
 
 var ENLINK_STATUS = 0xFE;
 
+// Sensor IDs in the status (fault) messages
+var SENSID_SPS30 = 0x1C;
+var SENSID_PIERA = 0x22;
+var SENSID_FGS = 0x24;
+var SENSID_RADON = 0x2D;
+
 // --------------------------------------------------------------------------------------
 // Downlink reply message Header and ACK/NAK
 var ENLINK_HEADER = 0xA5;
@@ -144,6 +158,7 @@ var ENLINK_ACK = 0x06;
 var ENLINK_NACK = 0x15;
 
 // Downlink reply message values
+var ENLINK_SEND_SYS_INFO = 0x00;   // Firmware version request, A5 01 00
 var ENLINK_SET_ANT_GAIN = 0x01;
 var ENLINK_SET_PUBLIC = 0x02;
 var ENLINK_SET_APPEUI = 0x05;   // 8 bytes
@@ -169,7 +184,7 @@ var ENLINK_SET_LUX_SCALE = 0x20;
 var ENLINK_SET_LUX_OFFSET = 0x21;
 
 var ENLINK_SET_CASE_FAN_RUN_TIME = 0x22;
-//var ENLINK_SET_HPM_FAN_RUN_TIME = 0x23; // Depreciated pre v5.x
+var ENLINK_SET_HPM_FAN_RUN_TIME = 0x23;
 
 // CO2 Sensor GSS only on Air/Air-X
 var ENLINK_SET_CO2_CALIB_ENABLE = 0x24;
@@ -253,6 +268,17 @@ function fromF32(byte0, byte1, byte2, byte3) {
     var m = (e === 0) ? (bits & 0x7fffff) << 1 : (bits & 0x7fffff) | 0x800000;
     var f = sign * m * Math.pow(2, e - 150);
     return parseFloat(f.toFixed(3));
+}
+// Utility functions
+function bytesToHex(bytes) {
+    var result = "";
+    for (var i = 0; i < bytes.length; i += 1) {
+        result += ('0' + (bytes[i]).toString(16).toUpperCase() + ' ').slice(-3);
+    }
+    return result.trim();
+}
+function hex(data) {
+    return ('0' + data.toString(16).toUpperCase()).slice(-2);
 }
 // --------------------------------------------------------------------------------------
 // Function to decode enLink Messages
@@ -590,7 +616,12 @@ function decodeTelemetry(data) {
                     case GAS_H2Se:
                         obj.H2Se_ppb = fromF32(data[i + 2], data[i + 3], data[i + 4], data[i + 5]);
                         break;
-
+                    default:
+                        // A gas type this codec does not know; only a whole item gives a value
+                        if (i + 5 < data.length) {
+                            obj.unknown_gas_ppm = fromF32(data[i + 2], data[i + 3], data[i + 4], data[i + 5]);
+                        }
+                        break;
                 }
                 i += 5;
                 break;
@@ -783,8 +814,34 @@ function decodeTelemetry(data) {
                     case GAS_H2Se:
                         obj.H2Se_ugm3 = fromF32(data[i + 2], data[i + 3], data[i + 4], data[i + 5]);
                         break;
+                    default:
+                        // A gas type this codec does not know; only a whole item gives a value
+                        if (i + 5 < data.length) {
+                            obj.unknown_gas_ugm3 = fromF32(data[i + 2], data[i + 3], data[i + 4], data[i + 5]);
+                        }
+                        break;
                 }
                 i += 5;
+                break;
+
+            // D
+            case ENLINK_FAST_AQI: // AQI (1 min calculation)
+                if (i + 2 >= data.length) { // cut short: an error, not a wrong value
+                    obj.error = "Error at index " + i + "  Byte value " + data[i];
+                    i = data.length;
+                    break;
+                }
+                obj.fast_aqi = U16((data[i + 1] << 8) | (data[i + 2]));
+                i += 2;
+                break;
+            case ENLINK_EPA_AQI: // EPA AQI (8hr or 1hr, whichever is worst)
+                if (i + 2 >= data.length) { // cut short: an error, not a wrong value
+                    obj.error = "Error at index " + i + "  Byte value " + data[i];
+                    i = data.length;
+                    break;
+                }
+                obj.epa_aqi = U16((data[i + 1] << 8) | (data[i + 2]));
+                i += 2;
                 break;
 
             // < -------------------------------------------------------------------------------->
@@ -861,8 +918,104 @@ function decodeTelemetry(data) {
                 } else {
                 obj.status = [[sensor_id, status_id, status_val]];
                 }
+                if (i + 4 >= data.length) { // cut short: no named fault key, an error instead
+                    obj.error = "Error at index " + i + "  Byte value " + data[i];
+                    i = data.length;
+                    break;
+                }
+                // Check for known values
+                if (sensor_id == SENSID_SPS30) {
+                    // SPS30 0x1C/28
+                    if (status_id == 1) {
+                        obj.fault_0x1C_01 = "SPS30 Fan Speed Error: " + status_val;
+                    } else if (status_id == 2) {
+                        obj.fault_0x1C_02 = "SPS30 Laser Failure: " + status_val;
+                    } else if (status_id == 3) {
+                        obj.fault_0x1C_03 = "SPS30 Fan Failure: " + status_val;
+                    } else {
+                        obj.fault_0x1C_x = "SPS30 General Error. Fault Code: " + status_id + " Count: " + status_val;
+                    }
+                } else if (sensor_id == SENSID_FGS) {
+                    // Flammable Gas 0x24/36
+                    if (status_id == 0x01) {
+                        obj.fault_0x24_01 = "FGS CRC Error: " + status_val;
+                    } else if (status_id == 0x02) {
+                        obj.fault_0x24_02 = "FGS Bad Parameter: " + status_val;
+                    } else if (status_id == 0x05) {
+                        obj.fault_0x24_05 = "FGS Unknown Cmd: " + status_val;
+                    } else if (status_id == 0x07) {
+                        obj.fault_0x24_07 = "FGS Incomplete Cmd: " + status_val;
+                    } else if (status_id == 0x21) {
+                        obj.fault_0x24_21 = "FGS VDD Out of Range: " + status_val;
+                    } else if (status_id == 0x22) {
+                        obj.fault_0x24_22 = "FGS VREF Out of Range: " + status_val;
+                    } else if (status_id == 0x23) {
+                        obj.fault_0x24_23 = "FGS Env. Sensor Out of Range: " + status_val;
+                    } else if (status_id == 0x24) {
+                        obj.fault_0x24_24 = "FGS Env. Sensor Failed: " + status_val;
+                    } else if (status_id == 0x25) {
+                        obj.fault_0x24_25 = "FGS Microcontroller Error: " + status_val;
+                    } else if (status_id == 0x30) {
+                        obj.fault_0x24_30 = "FGS Sensor Read Negative: " + status_val;
+                    } else if (status_id == 0x31) {
+                        obj.fault_0x24_31 = "FGS Condensation Detected: " + status_val;
+                    } else if (status_id == 0x32) {
+                        obj.fault_0x24_32 = "FGS Sensor Error: " + status_val;
+                    } else if (status_id == 0x33) {
+                        obj.fault_0x24_33 = "FGS Gas detected during startup: " + status_val;
+                    } else if (status_id == 0x34) {
+                        obj.fault_0x24_34 = "FGS Slow Gas accumulation detected: " + status_val;
+                    } else if (status_id == 0x35) {
+                        obj.fault_0x24_35 = "FGS Breath/Humidity Surge: " + status_val;
+                    } else if (status_id == 0xF9) {
+                        obj.fault_0x24_F9 = "FGS Reply Timeout: " + status_val;
+                    } else if (status_id == 0xFA) {
+                        obj.fault_0x24_FA = "FGS Incomplete reply: " + status_val;
+                    } else if (status_id == 0xFB) {
+                        obj.fault_0x24_FB = "FGS CRC Error on reply: " + status_val;
+                    } else if (status_id == 0xFC) {
+                        obj.fault_0x24_FC = "FGS Sensor restart: " + status_val;
+                    } else if (status_id == 0xFF) {
+                        obj.fault_0x24_FF = "FGS Unknown Status: " + status_val;
+                    } else {
+                        obj.fault_0x24_x = "FGS General Error. Fault Code: " + status_id + " Count: " + status_val;
+                    }
+                } else if (sensor_id == SENSID_RADON) {
+                    // Radon Gas - 0x2D/45
+                    if (status_id == 0x01) {
+                        obj.fault_0x2D_01 = "Radon Restarts: " + status_val;
+                    } else {
+                        obj.fault_0x2D_x = "Radon General Error. Fault Code: " + status_id + " Count: " + status_val;
+                    }
+                } else if (sensor_id == SENSID_PIERA) {
+                    // Piera particulates - 0x22/34 (v7.29)
+                    if (status_id == 0x01) {
+                        obj.fault_0x22_01 = "Piera Particle Count Read Fail: " + status_val;
+                    } else if (status_id == 0x02) {
+                        obj.fault_0x22_02 = "Piera Particle Mass Read Fail: " + status_val;
+                    } else if (status_id == 0x03) {
+                        obj.fault_0x22_03 = "Piera Setup Fail: " + status_val;
+                    } else if (status_id == 0x04) {
+                        obj.fault_0x22_04 = "Piera Command Fail: " + status_val;
+                    } else if (status_id == 0x05) {
+                        obj.fault_0x22_05 = "Piera Power Cycles: " + status_val;
+                    } else {
+                        obj.fault_0x22_x = "Piera General Error. Fault Code: " + status_id + " Count: " + status_val;
+                    }
+                } else {
+                    obj.fault_x = "Unknown Sensor ID: " + sensor_id + " Fault Code: " + status_id + " Count: " + status_val;
+                }
                 i += 4;
                 break;
+
+            case ENLINK_SYS_INFO:
+                // Firmware version, from v7.20: in the first uplink after power-up, and in the next data uplink after the downlink A5 01 00
+                if ((data[i + 1] === SYSID_FW_VER) && (i + 3 < data.length)) {
+                    obj.fw_version = data[i + 2] + "." + ('0' + data[i + 3]).slice(-2);
+                    i += 3;
+                    break;
+                }
+                // Any other System Information is not decoded: it falls through to the error below
 
             default: // something is wrong with data
                 obj.error = "Error at index " + i + "  Byte value " + data[i];
@@ -888,8 +1041,25 @@ function decodeStdResponse(data) {
                 } else {
                     obj.reply = "Reply parse failure";
                 }
+                if (i + 2 >= data.length) {
+                    obj.reply = "Error: Reply has no command byte. Data: " + bytesToHex(data);
+                    i = data.length;
+                    break;
+                }
 
-                if (data[i + 2] == ENLINK_SET_ANT_GAIN) {
+                if (data[i + 2] == ENLINK_SEND_SYS_INFO) {
+                    // Only the ACK carries the version: A5 06 00 <major> <minor>. A NACK with 0x00, A5 15 00, is the reply to an unknown command
+                    if (data[i + 1] == ENLINK_ACK && i + 4 < data.length) {
+                        obj.command = "Device Firmware Version: " + data[i + 3] + "." + (data[i + 4] < 10 ? "0" : "") + data[i + 4];
+                    } else if (data[i + 1] == ENLINK_ACK) {
+                        // The firmware always sends both version bytes with this ACK: without them the reply is cut short
+                        obj.reply = "Error: Firmware version reply cut short. Data: " + bytesToHex(data);
+                        i = data.length;
+                        break;
+                    } else {
+                        obj.command = "Unknown command";
+                    }
+                } else if (data[i + 2] == ENLINK_SET_ANT_GAIN) {
                     obj.command = "Set Antenna Gain";
                 } else if (data[i + 2] == ENLINK_SET_PUBLIC) {
                     obj.command = "Set Public";
@@ -937,6 +1107,8 @@ function decodeStdResponse(data) {
 
                 } else if (data[i + 2] == ENLINK_SET_CASE_FAN_RUN_TIME) {
                     obj.command = "Set Case Fan Run Time";
+                } else if (data[i + 2] == ENLINK_SET_HPM_FAN_RUN_TIME) {
+                    obj.command = "Set Particle Sensor Fan Run Time";
 
                 } else if (data[i + 2] == ENLINK_SET_CO2_CALIB_ENABLE) {
                     obj.command = "Set CO2 Sensor Auto-Calib Enable/Disable Flag";
@@ -981,12 +1153,12 @@ function decodeStdResponse(data) {
                 } else if (data[i + 2] == ENLINK_ENABLE_Z45) {
                     obj.command = "Enable/Disable EPA/Ozone Sensor";
                 } else if (data[i + 2] == ENLINK_Z45_TRIG_CLEAN) {
-                    obj.command = "EPA/Ozone Sensor Cleaning Triggered";
+                    obj.command = "Trigger EPA/Ozone sensor cleaning";
 
                 } else if (data[i + 2] == ENLINK_REBOOT) {
                     obj.command = "Reboot";
                 } else {
-                    obj.command = "Command parse failure: " + data[i + 2];
+                    obj.command = "Unknown command 0x" + hex(data[i + 2]);
                 }
 
                 i = data.length;

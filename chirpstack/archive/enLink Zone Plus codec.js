@@ -1,9 +1,14 @@
 // Synetica enLink Zone Plus Codec for Chirpstack v3 and v4
-// 29 May 2025 (FW Ver:7.14)
+// 16 Dec 2026 (FW Ver:7.29)
 // 24 Apr 2025 Includes Temperature fix
 // https://github.com/synetica/enlink-decoder
 
 // Uplink Data
+// System Information
+var ENLINK_SYS_INFO = 0x00;    // System Information. The next byte is its ID
+var SYSID_FW_VER = 0x00;       // ID of the firmware version
+var SENSID_PLUGIN_GAS = 0x1E;  // ID of the plug-in gas sensor serial
+
 // Standard
 var ENLINK_TEMP = 0x01;
 var ENLINK_RH = 0x02;
@@ -42,6 +47,74 @@ var ENLINK_NC_PM4_0 = 0x5E;
 var ENLINK_NC_PM10_0 = 0x5F;
 var ENLINK_PM_TPS = 0x60;
 
+// G
+var ENLINK_GAS_PPB = 0x61;     // Gas-Type byte + F32 Concentration in ppb
+var ENLINK_GAS_UGM3 = 0x66;    // Gas-Type byte + F32 Volumetric mass as ug/m3
+
+// Gas Type Byte
+var GAS_HCHO = 0x17;
+var GAS_TVOC = 0x18;
+var GAS_CO = 0x19;
+var GAS_Cl2 = 0x1A;
+var GAS_H2 = 0x1B;
+var GAS_H2S = 0x1C;
+var GAS_HCl = 0x1D;
+var GAS_HCN = 0x1E;
+var GAS_HF = 0x1F;
+var GAS_NH3 = 0x20;
+var GAS_NO2 = 0x21;
+var GAS_O2 = 0x22;
+var GAS_O3 = 0x23;
+var GAS_SO2 = 0x24;
+var GAS_HBr = 0x25;
+var GAS_Br2 = 0x26;
+var GAS_F2 = 0x27;
+var GAS_PH3 = 0x28;
+var GAS_AsH3 = 0x29;
+var GAS_SiH4 = 0x2A;
+var GAS_GeH4 = 0x2B;
+var GAS_B2H6 = 0x2C;
+var GAS_BF3 = 0x2D;
+var GAS_WF6 = 0x2E;
+var GAS_SiF4 = 0x2F;
+var GAS_XeF2 = 0x30;
+var GAS_TiF4 = 0x31;
+var GAS_Odour = 0x32;
+var GAS_IAQ = 0x33;
+var GAS_AQI = 0x34;
+var GAS_NMHC = 0x35;
+var GAS_SOx = 0x36;
+var GAS_NOx = 0x37;
+var GAS_NO = 0x38;
+var GAS_C4H8 = 0x39;
+var GAS_C3H8O2 = 0x3A;
+var GAS_CH4S = 0x3B;
+var GAS_C8H8 = 0x3C;
+var GAS_C4H10 = 0x3D;
+var GAS_C4H6 = 0x3E;
+var GAS_C6H14 = 0x3F;
+var GAS_C2H4O = 0x40;
+var GAS_C3H9N = 0x41;
+var GAS_C2H7N = 0x42;
+var GAS_C2H6O = 0x43;
+var GAS_CS2 = 0x44;
+var GAS_C2H6S = 0x45;
+var GAS_C2H6S2 = 0x46;
+var GAS_C2H4 = 0x47;
+var GAS_CH3OH = 0x48;
+var GAS_C6H6 = 0x49;
+var GAS_C8H10 = 0x4A;
+var GAS_C7H8 = 0x4B;
+var GAS_CH3COOH = 0x4C;
+var GAS_ClO2 = 0x4D;
+var GAS_H2O2 = 0x4E;
+var GAS_N2H4 = 0x4F;
+var GAS_C2H8N2 = 0x50;
+var GAS_C2HCl3 = 0x51;
+var GAS_CHCl3 = 0x52;
+var GAS_C2H3Cl3 = 0x53;
+var GAS_H2Se = 0x54;
+
 // Optional KPI values that can be included in the message
 var ENLINK_CPU_TEMP_DEP = 0x40;
 var ENLINK_BATT_STATUS = 0x41;
@@ -67,6 +140,7 @@ var ENLINK_ACK = 0x06;
 var ENLINK_NACK = 0x15;
 
 // Downlink reply message values
+var ENLINK_SEND_SYS_INFO = 0x00;   // Firmware version request, A5 01 00
 var ENLINK_SET_ANT_GAIN = 0x01;
 var ENLINK_SET_PUBLIC = 0x02;
 var ENLINK_SET_APPEUI = 0x05;   // 8 bytes
@@ -107,11 +181,25 @@ var ENLINK_SET_GSS_CO2_INIT_INTERVAL = 0x2A;
 var ENLINK_SET_PM_RUN_PERIOD = 0x2B;
 var ENLINK_SET_PM_CLEANING_PERIOD = 0x2C;
 
+// Gas Sensor
+var ENLINK_SET_GAS_IDLE_STATE = 0x2D;
+var ENLINK_SET_GAS_PRE_DELAY = 0x2E;
+var ENLINK_SET_GAS_NUM_READS = 0x2F;
+var ENLINK_SET_GAS_READ_INT = 0x30;
+var ENLINK_SET_GAS_AGG_METHOD = 0x31;
+var ENLINK_SET_GAS_EMA_FACTOR = 0x32;
+var ENLINK_SET_GAS_TRIM_PPB = 0x33;
+var ENLINK_SET_GAS_TRIM_UGM3 = 0x34;
+
 // Radio packet includes for VOC and Particulate sensors
 var ENLINK_BME680_PKT_INC = 0x3C;
 var ENLINK_SPS30_PKT_INC = 0x3D;
 
 var ENLINK_HUMIDITY_TX_RES = 0x51;
+
+// Sunrise CO2 Only
+var ENLINK_SR_CO2_SEND_UNFILTERED = 0x5C;
+var ENLINK_SR_CO2_READ_MODE = 0x5D;
 
 var ENLINK_REBOOT = 0xFF;
 
@@ -167,6 +255,17 @@ function fromF32(byte0, byte1, byte2, byte3) {
     var m = (e === 0) ? (bits & 0x7fffff) << 1 : (bits & 0x7fffff) | 0x800000;
     var f = sign * m * Math.pow(2, e - 150);
     return parseFloat(f.toFixed(3));
+}
+// Utility functions
+function bytesToHex(bytes) {
+    var result = "";
+    for (var i = 0; i < bytes.length; i += 1) {
+        result += ('0' + (bytes[i]).toString(16).toUpperCase() + ' ').slice(-3);
+    }
+    return result.trim();
+}
+function hex(data) {
+    return ('0' + data.toString(16).toUpperCase()).slice(-2);
 }
 // Workaround Fix for OAQ/IAQ/ZN2/ZV v7.01~7.09
 function t_fix_v7(t) {
@@ -298,6 +397,410 @@ function decodeTelemetry(data) {
                 i += 4;
                 break;
 
+            // G Gas-Type byte, then F32 value
+            case ENLINK_GAS_PPB:
+                // A gas item is 6 bytes. One cut short is an error, not a value
+                if (i + 5 >= data.length) {
+                    obj.error = "Error at index " + i + "  Byte value " + data[i];
+                    i = data.length;
+                    break;
+                }
+                var gas_ppb_val = fromF32(data[i + 2], data[i + 3], data[i + 4], data[i + 5]);
+                switch (data[i + 1]) {
+                    case GAS_HCHO:
+                        obj.HCHO_ppb = gas_ppb_val;
+                        break;
+                    case GAS_TVOC:
+                        obj.TVOC_ppb = gas_ppb_val;
+                        break;
+                    case GAS_CO:
+                        obj.CO_ppb = gas_ppb_val;
+                        break;
+                    case GAS_Cl2:
+                        obj.Cl2_ppb = gas_ppb_val;
+                        break;
+                    case GAS_H2:
+                        obj.H2_ppb = gas_ppb_val;
+                        break;
+                    case GAS_H2S:
+                        obj.H2S_ppb = gas_ppb_val;
+                        break;
+                    case GAS_HCl:
+                        obj.HCl_ppb = gas_ppb_val;
+                        break;
+                    case GAS_HCN:
+                        obj.HCN_ppb = gas_ppb_val;
+                        break;
+                    case GAS_HF:
+                        obj.HF_ppb = gas_ppb_val;
+                        break;
+                    case GAS_NH3:
+                        obj.NH3_ppb = gas_ppb_val;
+                        break;
+                    case GAS_NO2:
+                        obj.NO2_ppb = gas_ppb_val;
+                        break;
+                    case GAS_O2:
+                        obj.O2_ppb = gas_ppb_val;
+                        break;
+                    case GAS_O3:
+                        obj.O3_ppb = gas_ppb_val;
+                        break;
+                    case GAS_SO2:
+                        obj.SO2_ppb = gas_ppb_val;
+                        break;
+                    case GAS_HBr:
+                        obj.HBr_ppb = gas_ppb_val;
+                        break;
+                    case GAS_Br2:
+                        obj.Br2_ppb = gas_ppb_val;
+                        break;
+                    case GAS_F2:
+                        obj.F2_ppb = gas_ppb_val;
+                        break;
+                    case GAS_PH3:
+                        obj.PH3_ppb = gas_ppb_val;
+                        break;
+                    case GAS_AsH3:
+                        obj.AsH3_ppb = gas_ppb_val;
+                        break;
+                    case GAS_SiH4:
+                        obj.SiH4_ppb = gas_ppb_val;
+                        break;
+                    case GAS_GeH4:
+                        obj.GeH4_ppb = gas_ppb_val;
+                        break;
+                    case GAS_B2H6:
+                        obj.B2H6_ppb = gas_ppb_val;
+                        break;
+                    case GAS_BF3:
+                        obj.BF3_ppb = gas_ppb_val;
+                        break;
+                    case GAS_WF6:
+                        obj.WF6_ppb = gas_ppb_val;
+                        break;
+                    case GAS_SiF4:
+                        obj.SiF4_ppb = gas_ppb_val;
+                        break;
+                    case GAS_XeF2:
+                        obj.XeF2_ppb = gas_ppb_val;
+                        break;
+                    case GAS_TiF4:
+                        obj.TiF4_ppb = gas_ppb_val;
+                        break;
+                    case GAS_Odour:
+                        obj.Odour_ppb = gas_ppb_val;
+                        break;
+                    case GAS_IAQ:
+                        obj.IAQ_ppb = gas_ppb_val;
+                        break;
+                    case GAS_AQI:
+                        obj.AQI_ppb = gas_ppb_val;
+                        break;
+                    case GAS_NMHC:
+                        obj.NMHC_ppb = gas_ppb_val;
+                        break;
+                    case GAS_SOx:
+                        obj.SOx_ppb = gas_ppb_val;
+                        break;
+                    case GAS_NOx:
+                        obj.NOx_ppb = gas_ppb_val;
+                        break;
+                    case GAS_NO:
+                        obj.NO_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C4H8:
+                        obj.C4H8_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C3H8O2:
+                        obj.C3H8O2_ppb = gas_ppb_val;
+                        break;
+                    case GAS_CH4S:
+                        obj.CH4S_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C8H8:
+                        obj.C8H8_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C4H10:
+                        obj.C4H10_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C4H6:
+                        obj.C4H6_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C6H14:
+                        obj.C6H14_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C2H4O:
+                        obj.C2H4O_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C3H9N:
+                        obj.C2H9N_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C2H7N:
+                        obj.C2H7N_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C2H6O:
+                        obj.C2H6O_ppb = gas_ppb_val;
+                        break;
+                    case GAS_CS2:
+                        obj.CS2_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C2H6S:
+                        obj.C2H6S_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C2H6S2:
+                        obj.C2H6S2_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C2H4:
+                        obj.C2H4_ppb = gas_ppb_val;
+                        break;
+                    case GAS_CH3OH:
+                        obj.CH3OH_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C6H6:
+                        obj.C6H6_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C8H10:
+                        obj.C8H10_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C7H8:
+                        obj.C7H8_ppb = gas_ppb_val;
+                        break;
+                    case GAS_CH3COOH:
+                        obj.CH3COOH_ppb = gas_ppb_val;
+                        break;
+                    case GAS_ClO2:
+                        obj.ClO2_ppb = gas_ppb_val;
+                        break;
+                    case GAS_H2O2:
+                        obj.H2O2_ppb = gas_ppb_val;
+                        break;
+                    case GAS_N2H4:
+                        obj.N2H4_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C2H8N2:
+                        obj.C2H8N2_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C2HCl3:
+                        obj.C2HCl3_ppb = gas_ppb_val;
+                        break;
+                    case GAS_CHCl3:
+                        obj.CHCl3_ppb = gas_ppb_val;
+                        break;
+                    case GAS_C2H3Cl3:
+                        obj.C2H3Cl3_ppb = gas_ppb_val;
+                        break;
+                    case GAS_H2Se:
+                        obj.H2Se_ppb = gas_ppb_val;
+                        break;
+                    default:
+                        obj.unknown_gas_ppm = gas_ppb_val;
+                        break;
+                }
+                i += 5;
+                break;
+            case ENLINK_GAS_UGM3:
+                // A gas item is 6 bytes. One cut short is an error, not a value
+                if (i + 5 >= data.length) {
+                    obj.error = "Error at index " + i + "  Byte value " + data[i];
+                    i = data.length;
+                    break;
+                }
+                var gas_ugm3_val = fromF32(data[i + 2], data[i + 3], data[i + 4], data[i + 5]);
+                switch (data[i + 1]) {
+                    case GAS_HCHO:
+                        obj.HCHO_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_TVOC:
+                        obj.TVOC_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_CO:
+                        obj.CO_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_Cl2:
+                        obj.Cl2_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_H2:
+                        obj.H2_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_H2S:
+                        obj.H2S_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_HCl:
+                        obj.HCl_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_HCN:
+                        obj.HCN_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_HF:
+                        obj.HF_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_NH3:
+                        obj.NH3_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_NO2:
+                        obj.NO2_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_O2:
+                        obj.O2_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_O3:
+                        obj.O3_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_SO2:
+                        obj.SO2_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_HBr:
+                        obj.HBr_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_Br2:
+                        obj.Br2_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_F2:
+                        obj.F2_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_PH3:
+                        obj.PH3_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_AsH3:
+                        obj.AsH3_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_SiH4:
+                        obj.SiH4_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_GeH4:
+                        obj.GeH4_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_B2H6:
+                        obj.B2H6_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_BF3:
+                        obj.BF3_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_WF6:
+                        obj.WF6_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_SiF4:
+                        obj.SiF4_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_XeF2:
+                        obj.XeF2_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_TiF4:
+                        obj.TiF4_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_Odour:
+                        obj.Odour_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_IAQ:
+                        obj.IAQ_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_AQI:
+                        obj.AQI_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_NMHC:
+                        obj.NMHC_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_SOx:
+                        obj.SOx_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_NOx:
+                        obj.NOx_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_NO:
+                        obj.NO_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C4H8:
+                        obj.C4H8_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C3H8O2:
+                        obj.C3H8O2_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_CH4S:
+                        obj.CH4S_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C8H8:
+                        obj.C8H8_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C4H10:
+                        obj.C4H10_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C4H6:
+                        obj.C4H6_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C6H14:
+                        obj.C6H14_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C2H4O:
+                        obj.C2H4O_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C3H9N:
+                        obj.C3H9N_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C2H7N:
+                        obj.C2H7N_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C2H6O:
+                        obj.C2H6O_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_CS2:
+                        obj.CS2_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C2H6S:
+                        obj.C2H6S_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C2H6S2:
+                        obj.C2H6S2_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C2H4:
+                        obj.C2H4_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_CH3OH:
+                        obj.CH3OH_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C6H6:
+                        obj.C6H6_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C8H10:
+                        obj.C8H10_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C7H8:
+                        obj.C7H8_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_CH3COOH:
+                        obj.CH3COOH_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_ClO2:
+                        obj.ClO2_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_H2O2:
+                        obj.H2O2_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_N2H4:
+                        obj.N2H4_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C2H8N2:
+                        obj.C2H8N2_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C2HCl3:
+                        obj.C2HCl3_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_CHCl3:
+                        obj.CHCl3_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_C2H3Cl3:
+                        obj.C2H3Cl3_ugm3 = gas_ugm3_val;
+                        break;
+                    case GAS_H2Se:
+                        obj.H2Se_ugm3 = gas_ugm3_val;
+                        break;
+                    default:
+                        obj.unknown_gas_ugm3 = gas_ugm3_val;
+                        break;
+                }
+                i += 5;
+                break;
+
             // < -------------------------------------------------------------------------------->
             // Optional KPIs
             case ENLINK_CPU_TEMP_DEP:    // Optional from April 2020
@@ -370,6 +873,21 @@ function decodeTelemetry(data) {
                 i += 4;
                 break;
 
+            case ENLINK_SYS_INFO:
+                // Firmware version, from v7.20: in the first uplink after power-up, and in the next data uplink after the downlink A5 01 00
+                if ((data[i + 1] === SYSID_FW_VER) && (i + 3 < data.length)) {
+                    obj.fw_version = data[i + 2] + "." + ('0' + data[i + 3]).slice(-2);
+                    i += 3;
+                    break;
+                }
+                // Serial number of the plug-in gas sensor (G option), after the firmware version
+                if ((data[i + 1] === SENSID_PLUGIN_GAS) && (i + 6 < data.length)) {
+                    obj.gas_serial = hex(data[i + 2]) + hex(data[i + 3]) + hex(data[i + 4]) + hex(data[i + 5]) + hex(data[i + 6]);
+                    i += 6;
+                    break;
+                }
+                // Any other System Information is not decoded: it falls through to the error below
+
             default: // something is wrong with data
                 obj.error = "Error at index " + i + "  Byte value " + data[i];
                 i = data.length;
@@ -394,8 +912,20 @@ function decodeStdResponse(data) {
                 } else {
                     obj.reply = "Reply parse failure";
                 }
+                if (i + 2 >= data.length) {
+                    obj.reply = "Error: Reply has no command byte. Data: " + bytesToHex(data);
+                    i = data.length;
+                    break;
+                }
 
-                if (data[i + 2] == ENLINK_SET_ANT_GAIN) {
+                if (data[i + 2] == ENLINK_SEND_SYS_INFO) {
+                    // Only the ACK carries the version: A5 06 00 <major> <minor>. A NACK with 0x00, A5 15 00, is the reply to an unknown command
+                    if (data[i + 1] == ENLINK_ACK && i + 4 < data.length) {
+                        obj.command = "Device Firmware Version: " + data[i + 3] + "." + (data[i + 4] < 10 ? "0" : "") + data[i + 4];
+                    } else {
+                        obj.command = "Unknown command";
+                    }
+                } else if (data[i + 2] == ENLINK_SET_ANT_GAIN) {
                     obj.command = "Set Antenna Gain";
                 } else if (data[i + 2] == ENLINK_SET_PUBLIC) {
                     obj.command = "Set Public";
@@ -462,6 +992,23 @@ function decodeStdResponse(data) {
                     obj.command = "Set PM Sensor Run Period";
                 } else if (data[i + 2] == ENLINK_SET_PM_CLEANING_PERIOD) {
                     obj.command = "Set PM Sensor Cleaning Interval";
+                    // Gas Sensor
+                } else if (data[i + 2] == ENLINK_SET_GAS_IDLE_STATE) {
+                    obj.command = "Set Gas Idle State";
+                } else if (data[i + 2] == ENLINK_SET_GAS_PRE_DELAY) {
+                    obj.command = "Set Gas Preamble Delay";
+                } else if (data[i + 2] == ENLINK_SET_GAS_NUM_READS) {
+                    obj.command = "Set Gas Number of Reads";
+                } else if (data[i + 2] == ENLINK_SET_GAS_READ_INT) {
+                    obj.command = "Set Gas Read Interval";
+                } else if (data[i + 2] == ENLINK_SET_GAS_AGG_METHOD) {
+                    obj.command = "Set Gas Aggregation Method";
+                } else if (data[i + 2] == ENLINK_SET_GAS_EMA_FACTOR) {
+                    obj.command = "Set Gas EMA Factor";
+                } else if (data[i + 2] == ENLINK_SET_GAS_TRIM_PPB) {
+                    obj.command = "Set Gas PPB trim value";
+                } else if (data[i + 2] == ENLINK_SET_GAS_TRIM_UGM3) {
+                    obj.command = "Set Gas UGM3 trim value";
 
                 } else if (data[i + 2] == ENLINK_BME680_PKT_INC) {
                     obj.command = "Set VOC Sensor packet includes";
@@ -471,10 +1018,16 @@ function decodeStdResponse(data) {
                 } else if (data[i + 2] == ENLINK_HUMIDITY_TX_RES) {
                     obj.command = "Humidity data resolution changed";
 
+                    // Sunrise CO2 Only
+                } else if (data[i + 2] == ENLINK_SR_CO2_SEND_UNFILTERED) {
+                    obj.command = "Set CO2 radio packet";
+                } else if (data[i + 2] == ENLINK_SR_CO2_READ_MODE) {
+                    obj.command = "Set CO2 read mode";
+
                 } else if (data[i + 2] == ENLINK_REBOOT) {
                     obj.command = "Reboot";
                 } else {
-                    obj.command = "Command parse failure: " + data[i + 2];
+                    obj.command = "Unknown command 0x" + hex(data[i + 2]);
                 }
 
                 i = data.length;

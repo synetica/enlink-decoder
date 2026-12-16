@@ -1,10 +1,19 @@
 // Synetica enLink DP/AF Codec for Chirpstack v3 and v4
-// 29 May 2025 (FW Ver:7.14)
+// 16 Dec 2026 (FW Ver:7.29)
 // https://github.com/synetica/enlink-decoder
 
 // Uplink Data
 var ENLINK_TEMP = 0x01;
 var ENLINK_RH = 0x02;
+
+// Temperature probe 1 (DPT)
+var ENLINK_TEMP_PROBE1 = 0x17;
+var ENLINK_TEMP_PROBE_IN_BAND_DURATION_S_1 = 0x1A;
+var ENLINK_TEMP_PROBE_IN_BAND_ALARM_COUNT_1 = 0x1D;
+var ENLINK_TEMP_PROBE_LOW_DURATION_S_1 = 0x20;
+var ENLINK_TEMP_PROBE_LOW_ALARM_COUNT_1 = 0x23;
+var ENLINK_TEMP_PROBE_HIGH_DURATION_S_1 = 0x26;
+var ENLINK_TEMP_PROBE_HIGH_ALARM_COUNT_1 = 0x29;
 
 var ENLINK_DIFF_PRESSURE = 0X2C;
 var ENLINK_AIR_FLOW = 0x2D;
@@ -27,6 +36,9 @@ var ENLINK_CPU_TEMP = 0x4E;
 
 var ENLINK_STATUS = 0xFE;
 
+var ENLINK_SYS_INFO = 0x00;    // System Information. The next byte is its ID
+var SYSID_FW_VER = 0x00;       // ID of the firmware version
+
 // --------------------------------------------------------------------------------------
 // Downlink reply message Header and ACK/NAK
 var ENLINK_HEADER = 0xA5;
@@ -34,6 +46,7 @@ var ENLINK_ACK = 0x06;
 var ENLINK_NACK = 0x15;
 
 // Downlink reply message values
+var ENLINK_SEND_SYS_INFO = 0x00;   // Firmware version request, A5 01 00
 var ENLINK_SET_ANT_GAIN = 0x01;
 var ENLINK_SET_PUBLIC = 0x02;
 var ENLINK_SET_APPEUI = 0x05;   // 8 bytes
@@ -115,6 +128,16 @@ function fromF32(byte0, byte1, byte2, byte3) {
     var f = sign * m * Math.pow(2, e - 150);
     return parseFloat(f.toFixed(3));
 }
+function bytesToHex(bytes) {
+    var result = "";
+    for (var i = 0; i < bytes.length; i += 1) {
+        result += ('0' + (bytes[i]).toString(16).toUpperCase() + ' ').slice(-3);
+    }
+    return result.trim();
+}
+function hex(data) {
+    return ('0' + data.toString(16).toUpperCase()).slice(-2);
+}
 // --------------------------------------------------------------------------------------
 // Function to decode enLink Messages
 function decodeTelemetry(data) {
@@ -131,6 +154,79 @@ function decodeTelemetry(data) {
             case ENLINK_RH: // Humidity %rH
                 obj.humidity = (data[i + 1]);
                 i += 1;
+                break;
+
+            case ENLINK_TEMP_PROBE1:
+                if (i + 2 >= data.length) { // cut short: no value
+                    obj.error = "Error at index " + i + "  Byte value " + data[i];
+                    i = data.length;
+                    break;
+                }
+                obj.temp_probe_1 = S16((data[i + 1] << 8 | data[i + 2])) / 10;
+                i += 2;
+                break;
+            case ENLINK_TEMP_PROBE_IN_BAND_DURATION_S_1:
+                if (i + 4 >= data.length) { // cut short: no value
+                    obj.error = "Error at index " + i + "  Byte value " + data[i];
+                    i = data.length;
+                    break;
+                }
+                /* Cumulative detection time u32 */
+                obj.temp_probe_in_band_duration_s_1 =
+                    U32((data[i + 1] << 24) | (data[i + 2] << 16) | (data[i + 3] << 8) | (data[i + 4]));
+                i += 4;
+                break;
+            case ENLINK_TEMP_PROBE_IN_BAND_ALARM_COUNT_1:
+                if (i + 2 >= data.length) { // cut short: no value
+                    obj.error = "Error at index " + i + "  Byte value " + data[i];
+                    i = data.length;
+                    break;
+                }
+                /* In band alarm events u16 */
+                obj.temp_probe_in_band_alarm_count_1 = U16((data[i + 1] << 8) | (data[i + 2]));
+                i += 2;
+                break;
+            case ENLINK_TEMP_PROBE_LOW_DURATION_S_1:
+                if (i + 4 >= data.length) { // cut short: no value
+                    obj.error = "Error at index " + i + "  Byte value " + data[i];
+                    i = data.length;
+                    break;
+                }
+                /* Cumulative detection time u32 */
+                obj.temp_probe_low_duration_s_1 =
+                    U32((data[i + 1] << 24) | (data[i + 2] << 16) | (data[i + 3] << 8) | (data[i + 4]));
+                i += 4;
+                break;
+            case ENLINK_TEMP_PROBE_LOW_ALARM_COUNT_1:
+                if (i + 2 >= data.length) { // cut short: no value
+                    obj.error = "Error at index " + i + "  Byte value " + data[i];
+                    i = data.length;
+                    break;
+                }
+                /* Low alarm events u16 */
+                obj.temp_probe_low_alarm_count_1 = U16((data[i + 1] << 8) | (data[i + 2]));
+                i += 2;
+                break;
+            case ENLINK_TEMP_PROBE_HIGH_DURATION_S_1:
+                if (i + 4 >= data.length) { // cut short: no value
+                    obj.error = "Error at index " + i + "  Byte value " + data[i];
+                    i = data.length;
+                    break;
+                }
+                /* Cumulative detection time u32 */
+                obj.temp_probe_high_duration_s_1 =
+                    U32((data[i + 1] << 24) | (data[i + 2] << 16) | (data[i + 3] << 8) | (data[i + 4]));
+                i += 4;
+                break;
+            case ENLINK_TEMP_PROBE_HIGH_ALARM_COUNT_1:
+                if (i + 2 >= data.length) { // cut short: no value
+                    obj.error = "Error at index " + i + "  Byte value " + data[i];
+                    i = data.length;
+                    break;
+                }
+                /* High alarm events u16 */
+                obj.temp_probe_high_alarm_count_1 = U16((data[i + 1] << 8) | (data[i + 2]));
+                i += 2;
                 break;
 
             case ENLINK_DIFF_PRESSURE: // 4 bytes F32, +/- 5000 Pa
@@ -214,6 +310,15 @@ function decodeTelemetry(data) {
                 i += 4;
                 break;
 
+            case ENLINK_SYS_INFO:
+                // Firmware version, from v7.20: in the first uplink after power-up, and in the next data uplink after the downlink A5 01 00
+                if ((data[i + 1] === SYSID_FW_VER) && (i + 3 < data.length)) {
+                    obj.fw_version = data[i + 2] + "." + ('0' + data[i + 3]).slice(-2);
+                    i += 3;
+                    break;
+                }
+                // Any other System Information is not decoded: it falls through to the error below
+
             default: // something is wrong with data
                 obj.error = "Error at index " + i + "  Byte value " + data[i];
                 i = data.length;
@@ -238,8 +343,20 @@ function decodeStdResponse(data) {
                 } else {
                     obj.reply = "Reply parse failure";
                 }
+                if (i + 2 >= data.length) {
+                    obj.reply = "Error: Reply has no command byte. Data: " + bytesToHex(data);
+                    i = data.length;
+                    break;
+                }
 
-                if (data[i + 2] == ENLINK_SET_ANT_GAIN) {
+                if (data[i + 2] == ENLINK_SEND_SYS_INFO) {
+                    // Only the ACK carries the version: A5 06 00 <major> <minor>. A NACK with 0x00, A5 15 00, is the reply to an unknown command
+                    if (data[i + 1] == ENLINK_ACK && i + 4 < data.length) {
+                        obj.command = "Device Firmware Version: " + data[i + 3] + "." + (data[i + 4] < 10 ? "0" : "") + data[i + 4];
+                    } else {
+                        obj.command = "Unknown command";
+                    }
+                } else if (data[i + 2] == ENLINK_SET_ANT_GAIN) {
                     obj.command = "Set Antenna Gain";
                 } else if (data[i + 2] == ENLINK_SET_PUBLIC) {
                     obj.command = "Set Public";
@@ -290,7 +407,7 @@ function decodeStdResponse(data) {
                 } else if (data[i + 2] == ENLINK_REBOOT) {
                     obj.command = "Reboot";
                 } else {
-                    obj.command = "Command parse failure: " + data[i + 2];
+                    obj.command = "Unknown command 0x" + hex(data[i + 2]);
                 }
 
                 i = data.length;
