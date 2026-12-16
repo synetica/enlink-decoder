@@ -4,7 +4,7 @@
 
 Online decoder can be found here: [LoRaWAN Tools with downlink decoder](https://synetica.github.io/enlink-decoder/#decoder)
 
-> Latest firmware release is v7.29
+> Latest firmware release is v7.30
 
 ## Table of Contents <!-- omit in toc -->
 - [Introduction](#introduction)
@@ -132,6 +132,7 @@ The firmware code is a concatenation of the base model plus the options.
 | | O | `0x61`| Ozone (Discontinued after v7.10)|
 | | O3| `0x61`| Ozone (From v7.11)|
 | | G+| `0x61`, `0x66`| Up to 4 x Gas Sensors. From v7.30 each module's serial is sent as System Information [`0x1F`](#uplink-payload-type) |
+| | A | | Pump in place of the case fan (from v7.30, Air-X `FW-AQM-VCXP+G+A`) - [Fan Run-Time Downlinks](#fan-run-time-airair-x-downlinks) |
 
 Link to: [Air / Air-X Downlinks](#fan-run-time-airair-x-downlinks)
 
@@ -356,7 +357,7 @@ Each **Data Type** can use 1 or more bytes to send the value according to the fo
 | :-----------------: | :------------------ | :-------- | :-------- | :-------: |
 | `0x00` 000| Firmware Version| `MAJOR` `MINOR` Sent in first payload after power up, or by [downlink request](#send-system-information-in-downlink) | `00`&nbsp;`00`&nbsp;`07`&nbsp;`16`</br>Version 7.22 | 2 + 2 |
 | `0x1E` 030| Plug-In Gas Serial | This is available to devices (ZNP/IAQ/OAQ) with the `G` option of a single plug-in gas sensor. Sent in first payload after sensor is initialised, or by [downlink request](#send-system-information-in-downlink). Decoded as `gas_serial` | `00`&nbsp;`1E`&nbsp;`01`&nbsp;`02`&nbsp;`03`&nbsp;`04`&nbsp;`05`</br>Serial&nbsp;`0102030405` | 2 + 5 |
-| `0x1F` 031| Gas Module Serial | From v7.30, Air and Air-X with the `G+` option: one record per fitted gas module, `SOCKET` (1 to 4), `GAS TYPE` (as the [gas types](#gas-readings) of `0x61`/`0x66`) and the 5-byte serial (10 digits, zeros if the module did not give it). Sent once the modules have been found after power up, or by [downlink request](#send-system-information-in-downlink); a long message can carry them in more than one uplink. Decoded as the gas name plus `_serial`, e.g. `CO_serial` | `00`&nbsp;`1F`&nbsp;`01`&nbsp;`19`&nbsp;`00`&nbsp;`00`&nbsp;`20`&nbsp;`06`&nbsp;`37`</br>Socket&nbsp;1, CO, Serial&nbsp;`0000200637` | 2 + 7 |
+| `0x1F` 031| Gas Module Serial | From v7.30, Air and Air-X with the `G+` option: one record per fitted gas module, `SOCKET` (1 to 4), `GAS TYPE` (as the [gas types](#gas-readings) of `0x61`/`0x66`) and the 5-byte serial (10 digits, zeros if the module did not give it). Sent once the modules have been found after power up, or by [downlink request](#send-system-information-in-downlink); a long message can carry them in more than one uplink. Decoded as the gas name plus `_serial`, e.g. `CO_serial`; the socket is not decoded, so two modules of one gas share the key | `00`&nbsp;`1F`&nbsp;`01`&nbsp;`19`&nbsp;`00`&nbsp;`00`&nbsp;`20`&nbsp;`06`&nbsp;`37`</br>Socket&nbsp;1, CO, Serial&nbsp;`0000200637` | 2 + 7 |
 
 ### Sensor Details
 
@@ -865,7 +866,7 @@ Available from v7.20 onwards.
 
 > Payload Data:  `A5 01 00`<br/>
 
-The firmware version is sent in the ACK message and is included in the next payload. If the device includes a plug-in gas sensor, it's serial number is also included in the next uplink.
+The firmware version is sent in the ACK message and is included in the next payload. If the device includes a plug-in gas sensor, it's serial number is also included in the next uplink. From v7.30 an Air or Air-X `G+` also sends one [`0x1F`](#uplink-payload-type) record per gas module, over more than one uplink if needed.
 
 ### Set Antenna Gain to default (2.0 dBi)
 
@@ -999,13 +1000,15 @@ The following are used in the enLink Air/Air-X
 | Name              | Msg Len | Command | Value                                        |
 | :---------------- | :------ | :------ | :------------------------------------------- |
 | Case Fan Run Time | 3       | `0x22`  | `10` to `600` Seconds (`0x000A` to `0x0258`) |
-| Pump Speed        | 3       | `0x5E`  | From v7.30, units with a pump: `0` to `1000` per mille of full speed (`0x0000` to `0x03E8`): `1000` is full speed, `0` the slowest |
-| Pump Ramp         | 3       | `0x5F`  | From v7.30, units with a pump: `0` to `30000` ms each way, in steps of 100 (`0x0000` to `0x7530`) |
+| Pump Speed        | 3       | `0x5E`  | From v7.30, option `A` (pump): `0` to `1000` per mille of full speed (`0x0000` to `0x03E8`), `1000` is full speed. The pump does not turn below about `110` |
+| Pump Ramp         | 3       | `0x5F`  | From v7.30, option `A` (pump): `0` to `30000` ms each way, in steps of 100 (`0x0000` to `0x7530`) |
 
 > For example, to set the fan run-time to 30 seconds: </br>
 > -- Payload Data: `A5 03 22 00 1E`
 
-> The pump runs with the case fan: each run starts at the slowest speed, ramps to the set speed, and ramps back before it stops. A new speed or ramp applies from the next run and is kept through a restart. A value out of range, or a ramp that is not a whole number of 100 ms steps, gets a NACK and changes nothing. A unit without a pump answers `A5 15 00` (unknown command). For example, 75% speed (the default): `A5 03 5E 02 EE`; a 5 second ramp: `A5 03 5F 13 88`
+> From v7.30 the case fan run ends 2 s before each transmit read, so the sensors read freshly drawn air with the fan off. On a short transmit interval the run is shortened, and below about 1 min 30 s there may be none.
+
+> The pump takes the place of the case fan and uses its run time: each run starts at the start speed (35%, or the set speed if lower; set from the USB menu), ramps to the set speed, and ramps back to the start speed before it stops. A new speed or ramp applies from the next run and is kept through a restart. A value out of range, or a ramp that is not a whole number of 100 ms steps, gets a NACK and changes nothing. A unit without a pump answers `A5 15 00` (unknown command). For example, 75% speed (the default): `A5 03 5E 02 EE`; a 5 second ramp: `A5 03 5F 13 88`
 
 ### Temperature/Humidity Downlinks
 

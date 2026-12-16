@@ -1,5 +1,5 @@
 // Used for decoding enLink Uplink LoRa Messages
-// Updated 09 Dec 2026 (FW Ver:7.29)
+// Updated 16 Dec 2026 (FW Ver:7.30)
 // 
 // https://github.com/synetica/enlink-decoder
 
@@ -701,7 +701,13 @@ function decodeTelemetry(data) {
                     obj.gas_serial = hex(data[i + 2]) + hex(data[i + 3]) + hex(data[i + 4]) + hex(data[i + 5]) + hex(data[i + 6]);
                     i += 6;
                 } else if (data[i + 1] === SENSID_GAS_MUX) {
-                    // Named by its gas, as the readings are (CO_serial beside CO_ppb); the socket is not shown
+                    if (i + 8 >= data.length) {
+                        // Cut short by the end of the uplink: a data error, as for an unknown type byte
+                        obj.error = "Data Error at byte index " + i + "  Data: " + bytesToHexError(data, i);
+                        i = data.length;
+                        break;
+                    }
+                    // Named by its gas (CO_serial); the socket is not shown, so two modules of one gas share the key
                     var mux_serial = hex(data[i + 4]) + hex(data[i + 5]) + hex(data[i + 6]) + hex(data[i + 7]) + hex(data[i + 8]);
                     if (show_array == 1) {
                         if (!obj.gas_serials) obj.gas_serials = [];

@@ -1,10 +1,5 @@
 # Change Log
 
-## 2026 December Updates (firmware 7.30)
-
-- Firmware 7.30. Decoders: the Air and Air-X `G+` send each gas module's serial as System Information `00 1F <socket> <gas type> <5 serial bytes>`, decoded as the gas name plus `_serial` (e.g. `CO_serial: "0000200637"`, beside `CO_ppb`); the Node-RED codec, with `show_array`, also gives `gas_serials` as `[gas type, gas name, serial]`. Older decoders misread an uplink carrying `00 1F`, so update the decoder before the firmware. The System Information case now reads one record at a time by its ID. README: the `0x1F` record, and `0x1E` is named Plug-In Gas Serial.
-- Firmware 7.30, Air and Air-X with a pump: decoders name the replies to the downlinks `0x5E` and `0x5F` `Set Pump Speed` and `Set Pump Ramp`; README: the two downlinks.
-
 ## 2026 December Updates
 
 - 9 Dec. Updated firmware up to 7.29.
@@ -12,6 +7,8 @@
 - 9 Dec. README: added the IAQ ISO, the RAQ options and the v7.27 and v7.29 changes.
 - 16 Dec. ChirpStack archived codecs: updated to firmware 7.29 (they stopped at 7.14 to 7.16). They now decode the firmware version at the start of the first uplink after power-up (`fw_version`), where the whole uplink gave an error, name the downlink replies as the general codec does, and decode the items added since 7.14. Existing output names are unchanged, so ChirpStack v4 measurements keep working, and they still run on ChirpStack v3.
 - 16 Dec. ChirpStack archived codecs: fixed the IAQ/OAQ downlink replies (every reply gave an exception) and Pulse counts of 2^31 or more (shown as negative).
+- 16 Dec. Updated firmware up to 7.30. Decoders: the Air and Air-X `G+` gas module serials (System Information `00 1F`) decode as the gas name plus `_serial`, e.g. `CO_serial: "0000200637"`, also in the archived ChirpStack Air codec. Older decoders misread an uplink carrying `00 1F`, so update the decoder before the firmware.
+- 16 Dec. Air-X with a pump (new option `A`, `FW-AQM-VCXP+G+A`): the pump speed (`0x5E`) and ramp (`0x5F`) downlinks, and their replies named in the decoders.
 
 ## 2026 November Updates
 

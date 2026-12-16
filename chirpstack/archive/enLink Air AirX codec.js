@@ -1,5 +1,5 @@
 // Synetica Air/Air-X Codec for Chirpstack v3 and v4
-// 16 Dec 2026 (FW Ver:7.29)
+// 16 Dec 2026 (FW Ver:7.30)
 // https://github.com/synetica/enlink-decoder
 
 // Uplink Data
@@ -148,6 +148,7 @@ var ENLINK_STATUS = 0xFE;
 // Sensor IDs in the status (fault) messages
 var SENSID_SPS30 = 0x1C;
 var SENSID_PIERA = 0x22;
+var SENSID_GAS_MUX = 0x1F;      // Air/Air-X G+ gas module serial (firmware v7.30)
 var SENSID_FGS = 0x24;
 var SENSID_RADON = 0x2D;
 
@@ -215,6 +216,10 @@ var ENLINK_SPS30_PKT_INC = 0x3D;
 var ENLINK_ENABLE_Z45 = 0x50;
 var ENLINK_Z45_TRIG_CLEAN = 0x52;
 
+// Air-X with the pump (option A), from firmware v7.30
+var ENLINK_SET_PUMP_SPEED = 0x5E;
+var ENLINK_SET_PUMP_RAMP = 0x5F;
+
 var ENLINK_REBOOT = 0xFF;
 
 // --------------------------------------------------------------------------------------
@@ -276,6 +281,11 @@ function bytesToHex(bytes) {
         result += ('0' + (bytes[i]).toString(16).toUpperCase() + ' ').slice(-3);
     }
     return result.trim();
+}
+// Short gas name from the gas type byte, as the gas fields use it (CO_ppb)
+function GasShortName(gas_type) {
+    var names = ["HCHO", "TVOC", "CO", "Cl2", "H2", "H2S", "HCl", "HCN", "HF", "NH3", "NO2", "O2", "O3", "SO2", "HBr", "Br2", "F2", "PH3", "AsH3", "SiH4", "GeH4", "B2H6", "BF3", "WF6", "SiF4", "XeF2", "TiF4", "Odour", "IAQ", "AQI", "NMHC", "SOx", "NOx", "NO", "C4H8", "C3H8O2", "CH4S", "C8H8", "C4H10", "C4H6", "C6H14", "C2H4O", "C3H9N", "C2H7N", "C2H6O", "CS2", "C2H6S", "C2H6S2", "C2H4", "CH3OH", "C6H6", "C8H10", "C7H8", "CH3COOH", "ClO2", "H2O2", "N2H4", "C2H8N2", "C2HCl3", "CHCl3", "C2H3Cl3", "H2Se"];
+    return names[gas_type - 0x17] || "unknown_gas";
 }
 function hex(data) {
     return ('0' + data.toString(16).toUpperCase()).slice(-2);
@@ -1015,6 +1025,13 @@ function decodeTelemetry(data) {
                     i += 3;
                     break;
                 }
+                // Air/Air-X G+ gas module serial, from v7.30: 00 1F socket gas_type s0..s4, sent after power-up
+                // and after A5 01 00. Named by its gas (CO_serial); the socket is not shown
+                if ((data[i + 1] === SENSID_GAS_MUX) && (i + 8 < data.length)) {
+                    obj[GasShortName(data[i + 3]) + "_serial"] = hex(data[i + 4]) + hex(data[i + 5]) + hex(data[i + 6]) + hex(data[i + 7]) + hex(data[i + 8]);
+                    i += 8;
+                    break;
+                }
                 // Any other System Information is not decoded: it falls through to the error below
 
             default: // something is wrong with data
@@ -1107,6 +1124,10 @@ function decodeStdResponse(data) {
 
                 } else if (data[i + 2] == ENLINK_SET_CASE_FAN_RUN_TIME) {
                     obj.command = "Set Case Fan Run Time";
+                } else if (data[i + 2] == ENLINK_SET_PUMP_SPEED) {
+                    obj.command = "Set Pump Speed";
+                } else if (data[i + 2] == ENLINK_SET_PUMP_RAMP) {
+                    obj.command = "Set Pump Ramp";
                 } else if (data[i + 2] == ENLINK_SET_HPM_FAN_RUN_TIME) {
                     obj.command = "Set Particle Sensor Fan Run Time";
 

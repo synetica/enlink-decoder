@@ -1,5 +1,5 @@
 // Synetica Payload Decoder for The Things Stack V3
-// 09 Dec 2026 (FW Ver:7.29)
+// 16 Dec 2026 (FW Ver:7.30)
 // Decodes the telemetry and the replies to V1 downlinks (A5 06/15 <cmd>)
 // The Things Stack accepts a payload formatter of up to 40960 bytes (40 KB).
 // Keep this file under that size with Windows CR LF line ends, the larger of the two.
@@ -336,7 +336,13 @@ function decodeUplink(input) {
         o.gas_serial = hex(d[i + 2]) + hex(d[i + 3]) + hex(d[i + 4]) + hex(d[i + 5]) + hex(d[i + 6]);
         i += 6;
       } else if (d[i + 1] === SENSID_GAS_MUX) {
-        // Named by its gas (CO_serial); the socket is not shown
+        if (i + 8 >= d.length) {
+         // Cut short by the end of the uplink: a data error, as for an unknown type byte
+         o.error="Data Error at byte index " + i + "  Data: " + bytesToHexError(d, i);
+         i=d.length;
+         break;
+        }
+        // Named by its gas (CO_serial); the socket is not shown, so two modules of one gas share the key
         o[(GAS_NAMES[d[i + 3] - 0x17] || "unknown_gas") + "_serial"] = hex(d[i + 4]) + hex(d[i + 5]) + hex(d[i + 6]) + hex(d[i + 7]) + hex(d[i + 8]);
         i += 8;
       }

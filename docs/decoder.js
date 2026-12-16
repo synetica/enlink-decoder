@@ -63,7 +63,7 @@ function decode_hex_string(hex_string) {
 function js_decoder(msg) {
     // Used for decoding enLink Uplink LoRa Messages
     // --------------------------------------------------------------------------------------
-    // 09 Dec 2026 (FW Ver:7.29)
+    // 16 Dec 2026 (FW Ver:7.30)
     //
     // --------------------------------------------------------------------------------------
     // https://github.com/synetica/enlink-decoder
@@ -676,7 +676,13 @@ function js_decoder(msg) {
                         obj.gas_serial = hex(data[i + 2]) + hex(data[i + 3]) + hex(data[i + 4]) + hex(data[i + 5]) + hex(data[i + 6]);
                         i += 6;
                     } else if (data[i + 1] === SENSID_GAS_MUX) {
-                        // Named by its gas, as the readings are (CO_serial beside CO_ppb); the socket is not shown
+                        if (i + 8 >= data.length) {
+                            // Cut short by the end of the uplink: a data error, as for an unknown type byte
+                            obj.error = "Telemetry: Error at byte index " + i + "  Data: " + bytesToHexError(data, i);
+                            i = data.length;
+                            break;
+                        }
+                        // Named by its gas (CO_serial); the socket is not shown, so two modules of one gas share the key
                         var mux_serial = hex(data[i + 4]) + hex(data[i + 5]) + hex(data[i + 6]) + hex(data[i + 7]) + hex(data[i + 8]);
                         obj[GasShortName(data[i + 3]) + "_serial"] = mux_serial;
                         i += 8;
