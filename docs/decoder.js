@@ -63,7 +63,7 @@ function decode_hex_string(hex_string) {
 function js_decoder(msg) {
     // Used for decoding enLink Uplink LoRa Messages
     // --------------------------------------------------------------------------------------
-    // 16 Dec 2026 (FW Ver:7.30)
+    // 17 Dec 2026 (FW Ver:7.30)
     //
     // --------------------------------------------------------------------------------------
     // https://github.com/synetica/enlink-decoder

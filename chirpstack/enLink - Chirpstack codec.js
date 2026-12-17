@@ -1,5 +1,5 @@
 // Used for decoding enLink Uplink LoRa Messages
-// Updated 16 Dec 2026 (FW Ver:7.30)
+// Updated 17 Dec 2026 (FW Ver:7.30)
 // 
 // https://github.com/synetica/enlink-decoder
 

@@ -7,8 +7,9 @@
 - 9 Dec. README: added the IAQ ISO, the RAQ options and the v7.27 and v7.29 changes.
 - 16 Dec. ChirpStack archived codecs: updated to firmware 7.29 (they stopped at 7.14 to 7.16). They now decode the firmware version at the start of the first uplink after power-up (`fw_version`), where the whole uplink gave an error, name the downlink replies as the general codec does, and decode the items added since 7.14. Existing output names are unchanged, so ChirpStack v4 measurements keep working, and they still run on ChirpStack v3.
 - 16 Dec. ChirpStack archived codecs: fixed the IAQ/OAQ downlink replies (every reply gave an exception) and Pulse counts of 2^31 or more (shown as negative).
-- 16 Dec. Updated firmware up to 7.30. Decoders: the Air and Air-X `G+` gas module serials (System Information `00 1F`) decode as the gas name plus `_serial`, e.g. `CO_serial: "0000200637"`, also in the archived ChirpStack Air codec. Older decoders misread an uplink carrying `00 1F`, so update the decoder before the firmware.
-- 16 Dec. Air-X with a pump (new option `A`, `FW-AQM-VCXP+G+A`): the pump speed (`0x5E`) and ramp (`0x5F`) downlinks, and their replies named in the decoders.
+- 17 Dec. Updated firmware up to 7.30.
+- 17 Dec. Decoders: the Air and Air-X `G+` gas module serials (System Information `00 1F`) decode as the gas name plus `_serial`, e.g. `CO_serial: "0000200637"`, also in the archived ChirpStack Air codec. Older decoders misread an uplink carrying `00 1F`, so update the decoder before the firmware.
+- 17 Dec. Decoders and README: the Air-X with a pump (new option `A`, `FW-AQM-VCXP+G+A`): its pump speed (`0x5E`) and ramp (`0x5F`) downlinks, with their replies named in the decoders.
 
 ## 2026 November Updates
 

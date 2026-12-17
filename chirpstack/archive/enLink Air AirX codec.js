@@ -1,5 +1,5 @@
 // Synetica Air/Air-X Codec for Chirpstack v3 and v4
-// 16 Dec 2026 (FW Ver:7.30)
+// 17 Dec 2026 (FW Ver:7.30)
 // https://github.com/synetica/enlink-decoder
 
 // Uplink Data

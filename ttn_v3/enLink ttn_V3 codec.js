@@ -1,5 +1,5 @@
 // Synetica Payload Decoder for The Things Stack V3
-// 16 Dec 2026 (FW Ver:7.30)
+// 17 Dec 2026 (FW Ver:7.30)
 // Decodes the telemetry and the replies to V1 downlinks (A5 06/15 <cmd>)
 // The Things Stack accepts a payload formatter of up to 40960 bytes (40 KB).
 // Keep this file under that size with Windows CR LF line ends, the larger of the two.
