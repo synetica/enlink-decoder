@@ -1006,7 +1006,7 @@ The following are used in the enLink Air/Air-X
 > For example, to set the fan run-time to 30 seconds: </br>
 > -- Payload Data: `A5 03 22 00 1E`
 
-> From v7.30 the case fan run ends 2 s before each transmit read, so the sensors read freshly drawn air with the fan off. On a short transmit interval the run is shortened, and below about 1 min 30 s there may be none.
+> From v7.30 the case fan run ends 2 s before each transmit read, so the sensors read freshly drawn air with the fan off. On a short transmit interval the run is shortened, and at a 1 min interval there is none.
 
 > The pump takes the place of the case fan and uses its run time: each run starts at the start speed (35%, or the set speed if lower; set from the USB menu), ramps to the set speed, and ramps back to the start speed before it stops. A new speed or ramp applies from the next run and is kept through a restart. A value out of range, or a ramp that is not a whole number of 100 ms steps, gets a NACK and changes nothing. A unit without a pump answers `A5 15 00` (unknown command). For example, 75% speed (the default): `A5 03 5E 02 EE`; a 5 second ramp: `A5 03 5F 13 88`
 

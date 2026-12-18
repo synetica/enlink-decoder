@@ -9,7 +9,7 @@
 - 16 Dec. ChirpStack archived codecs: fixed the IAQ/OAQ downlink replies (every reply gave an exception) and Pulse counts of 2^31 or more (shown as negative).
 - 17 Dec. Updated firmware up to 7.30.
 - 17 Dec. Decoders: the Air and Air-X `G+` gas module serials (System Information `00 1F`) decode as the gas name plus `_serial`, e.g. `CO_serial: "0000200637"`, also in the archived ChirpStack Air codec. Older decoders misread an uplink carrying `00 1F`, so update the decoder before the firmware.
-- 17 Dec. Decoders and README: the Air-X with a pump (new option `A`, `FW-AQM-VCXP+G+A`): its pump speed (`0x5E`) and ramp (`0x5F`) downlinks, with their replies named in the decoders.
+- 17 Dec. Decoders and README: the Air-X based unit with a pump, called the Air-One (new option `A` aspire, `FW-AQM-VCXP+G+A`): its pump speed (`0x5E`) and ramp (`0x5F`) downlinks, with their replies named in the decoders.
 
 ## 2026 November Updates
 
